@@ -1,0 +1,311 @@
+<?php
+
+namespace app\controllers;
+
+use \Controller;
+use \Response;
+use app\models\UserModel;
+use app\models\ProductoModel;
+use app\models\CategoriaModel;
+use app\models\PedidoModel;
+
+class AdminController extends Controller
+{
+    public function __construct()
+    {
+        self::$sessionStatus = SessionController::sessionVerificacion();
+        SessionController::onlyAdmins();
+        static::path();
+    }
+
+    private function renderAdmin($vista, $datos = [])
+    {
+        $parametros = [
+            "head"     => SiteController::head(),
+            "header"   => SiteController::header(),
+            "topbar"   => SiteController::topbar(),
+            "menu"     => SiteController::menu(),
+            "menu_res" => SiteController::menu_res(),
+            "datos"    => $datos,
+            "ruta"     => self::$path
+        ];
+        Response::render($this->viewDir(__NAMESPACE__), $vista, $parametros);
+    }
+
+    public function actionPanel()
+    {
+        $ultimosPedidos = [];
+        $totalPedidos = 0;
+        try {
+            $pedidos = PedidoModel::obtenerTodosAdmin();
+            if (!empty($pedidos) && is_array($pedidos)) {
+                $totalPedidos = count($pedidos);
+                $ultimosPedidos = array_slice($pedidos, 0, 8);
+            }
+        } catch (\Exception $e) {}
+
+        $this->renderAdmin('panel', [
+            "titulo"         => "Panel de Administración",
+            "mensaje"        => "Bienvenido al panel de control de tu tienda.",
+            "ultimosPedidos" => $ultimosPedidos,
+            "totalPedidos"   => $totalPedidos
+        ]);
+    }
+
+    /* ================= PRODUCTOS ================= */
+
+    public function actionProductos()
+    {
+        $this->renderAdmin('productos', [
+            "titulo"    => "Gestión de Productos",
+            "productos" => ProductoModel::obtenerProductosConStock()
+        ]);
+    }
+
+    public function actionCrearProducto()
+    {
+        $this->renderAdmin('form_producto', [
+            "titulo"     => "Nuevo Producto",
+            "categorias" => CategoriaModel::obtenerTodasCategorias()
+        ]);
+    }
+
+    public function actionEditarProducto()
+    {
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $producto = ($id > 0) ? ProductoModel::obtenerConStockPorId($id) : null;
+
+        $this->renderAdmin('form_producto', [
+            "titulo"     => "Editar Producto",
+            "producto"   => $producto,
+            "categorias" => CategoriaModel::obtenerTodasCategorias()
+        ]);
+    }
+
+    public function actionGuardarProducto()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: " . self::$path . "admin/productos");
+            exit();
+        }
+
+        $id            = !empty($_POST['id']) ? (int)$_POST['id'] : null;
+        $nombre        = trim($_POST['nombre'] ?? '');
+        $precio        = (float)($_POST['precio'] ?? 0);
+        $stockCantidad = (int)($_POST['stock'] ?? 0);
+        $idCategoria   = (int)($_POST['id_categoria'] ?? 0);
+
+        if ($nombre === '' || $precio <= 0 || $stockCantidad < 0 || $idCategoria <= 0) {
+            die('Todos los campos son obligatorios y deben contener valores válidos.');
+        }
+
+        if (!CategoriaModel::existeCategoria($idCategoria)) {
+            die('La categoría seleccionada no existe.');
+        }
+
+        if ($id !== null && !ProductoModel::existeProducto($id)) {
+            die('El producto que intentás editar no existe.');
+        }
+
+        // Validación segura de imagen
+        $imagen = null;
+        if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
+            $permitidos = ['image/jpeg', 'image/png', 'image/webp'];
+            $mime = mime_content_type($_FILES['imagen']['tmp_name']);
+            $ext = strtolower(pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION));
+
+            if (!in_array($mime, $permitidos, true) || !in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                die('Formato de imagen no válido. Solo se permiten JPG, PNG o WEBP.');
+            }
+
+            if ($_FILES['imagen']['size'] > 5 * 1024 * 1024) {
+                die('La imagen supera el tamaño máximo permitido (5 MB).');
+            }
+
+            $nombreArchivo = time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+            $destino = __DIR__ . '/../../public/img/productos/' . $nombreArchivo;
+
+            if (move_uploaded_file($_FILES['imagen']['tmp_name'], $destino)) {
+                $imagen = 'productos/' . $nombreArchivo;
+            }
+        }
+
+        ProductoModel::guardarProductoConStock([
+            'nombre'       => $nombre,
+            'precio'       => $precio,
+            'id_categoria' => $idCategoria,
+            'stock'        => $stockCantidad,
+            'imagen'       => $imagen
+        ], $id);
+
+        header("Location: " . self::$path . "admin/productos");
+        exit();
+    }
+
+    public function actionEliminarProducto()
+    {
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($id > 0) {
+            ProductoModel::eliminarProductoConStock($id);
+        }
+
+        header("Location: " . self::$path . "admin/productos");
+        exit();
+    }
+
+    /* ================= USUARIOS ================= */
+
+    public function actionUsuarios()
+    {
+        $this->renderAdmin('usuarios', [
+            "titulo"   => "Gestión de Usuarios",
+            "usuarios" => UserModel::obtenerTodosDesc()
+        ]);
+    }
+
+    public function actionCrearUsuario()
+    {
+        $this->renderAdmin('form_usuario', [
+            "titulo" => "Nuevo Usuario"
+        ]);
+    }
+
+    public function actionEditarUsuario()
+    {
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $usuario = ($id > 0) ? UserModel::obtenerPorId($id) : null;
+
+        $this->renderAdmin('form_usuario', [
+            "titulo"  => "Editar Usuario",
+            "usuario" => $usuario
+        ]);
+    }
+
+    public function actionGuardarUsuario()
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = !empty($_POST['id']) ? (int)$_POST['id'] : null;
+            $datosUsuario = [
+                'nombre'    => trim($_POST['nombre'] ?? ''),
+                'email'     => trim($_POST['email'] ?? ''),
+                'password'  => $_POST['password'] ?? '',
+                'direccion' => trim($_POST['direccion'] ?? ''),
+                'telefono'  => trim($_POST['telefono'] ?? ''),
+                'rol'       => $_POST['rol'] ?? 0
+            ];
+
+            UserModel::guardarUsuarioAdmin($datosUsuario, $id);
+        }
+
+        header("Location: " . self::$path . "admin/usuarios");
+        exit();
+    }
+
+    public function actionEliminarUsuario()
+    {
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($id > 0) {
+            UserModel::eliminarUsuario($id);
+        }
+
+        header("Location: " . self::$path . "admin/usuarios");
+        exit();
+    }
+
+    /* ================= PEDIDOS ================= */
+
+    public function actionPedidos()
+    {
+        $this->renderAdmin('pedidos', [
+            "titulo"  => "Gestión de Pedidos",
+            "pedidos" => PedidoModel::obtenerTodosAdmin()
+        ]);
+    }
+
+    public function actionDetallePedido()
+    {
+        $pedido_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $pedido = null;
+        $detalles = [];
+
+        if ($pedido_id > 0) {
+            $pedido = PedidoModel::obtenerPedidoConCliente($pedido_id);
+            $detalles = PedidoModel::obtenerDetallesPorPedidoId($pedido_id);
+        }
+
+        $this->renderAdmin('detallepedido', [
+            "titulo"   => "Detalle del Pedido #" . ($pedido_id ?: ''),
+            "pedido"   => $pedido,
+            "detalles" => $detalles
+        ]);
+    }
+
+    public function actionActualizarEstadoPedido()
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $pedido_id = isset($_POST['pedido_id']) ? (int)$_POST['pedido_id'] : 0;
+            $nuevo_estado = trim($_POST['estado'] ?? 'Pendiente');
+
+            if ($pedido_id > 0) {
+                PedidoModel::actualizarEstado($pedido_id, $nuevo_estado);
+
+                // Si se marca en estado "Entregado", se genera y envía la factura en PDF por correo al cliente
+                if (strcasecmp($nuevo_estado, 'Entregado') === 0) {
+                    $envio = \app\services\FacturaService::enviarFacturaEntregado($pedido_id);
+                    if ($envio['status']) {
+                        $_SESSION['admin_mensaje'] = [
+                            'tipo'  => 'success',
+                            'texto' => "¡Estado actualizado a 'Entregado'! Se generó la factura en PDF y se envió automáticamente por correo a " . htmlspecialchars($envio['email'] ?? 'su casilla') . "."
+                        ];
+                    } else {
+                        $_SESSION['admin_mensaje'] = [
+                            'tipo'  => 'warning',
+                            'texto' => "El pedido se actualizó a 'Entregado', pero ocurrió un aviso con el envío del correo: " . htmlspecialchars($envio['error'])
+                        ];
+                    }
+                } else {
+                    $_SESSION['admin_mensaje'] = [
+                        'tipo'  => 'success',
+                        'texto' => "El estado del pedido #{$pedido_id} se actualizó correctamente a '{$nuevo_estado}'."
+                    ];
+                }
+            }
+
+            header("Location: " . self::$path . "admin/detallePedido?id=" . $pedido_id);
+            exit();
+        }
+    }
+
+    public function actionDescargarFactura()
+    {
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($id <= 0) {
+            die('ID de pedido inválido.');
+        }
+
+        $pedido = PedidoModel::obtenerPedidoConCliente($id);
+        if (!$pedido) {
+            die('El pedido solicitado no fue encontrado.');
+        }
+
+        $detalles = PedidoModel::obtenerDetallesPorPedidoId($id);
+        if (!is_array($detalles)) {
+            $detalles = [];
+        }
+
+        $pdfBinario = \app\services\FacturaService::generarPDF($pedido, $detalles);
+
+        $nombreArchivo = 'Factura_Pedido_' . $id . '.pdf';
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="' . $nombreArchivo . '"');
+        header('Content-Length: ' . strlen($pdfBinario));
+        echo $pdfBinario;
+        exit();
+    }
+
+    public function actionLogin()
+    {
+        header("Location: " . self::$path . "auth/login");
+        exit();
+    }
+}
