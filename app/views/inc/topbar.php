@@ -273,7 +273,7 @@
 
 <!-- Barra de Anuncios Superior -->
 <div class="announcement-bar">
-    <span>15% OFF en Efectivo o Transferencias &nbsp;|&nbsp; Envíos gratis a partir de $120.000 en Rosario y alrededores.</span>
+    <span>15% OFF en Efectivo &nbsp;&nbsp; </span>
 </div>
 
 <!-- Header Principal -->
@@ -352,9 +352,7 @@
             <li class="drawer-menu-item">
                 <a class="drawer-link" href="#PATH#home#preguntas">Preguntas Frecuentes</a>
             </li>
-            <li class="drawer-menu-item">
-                <a class="drawer-link" href="#PATH#home#mayorista">Venta Mayorista</a>
-            </li>
+           
             <li class="drawer-menu-item">
                 <a class="drawer-link" href="#PATH#home#contacto">Contacto</a>
             </li>
