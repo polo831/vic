@@ -6,6 +6,7 @@ use \Controller;
 use \Response;
 use app\models\ProductoModel;
 use app\models\PedidoModel;
+use app\models\UserModel;
 
 class CarritoController extends Controller
 {
@@ -42,6 +43,22 @@ class CarritoController extends Controller
         ];
         
         Response::render($this->viewDir(__NAMESPACE__), $nombre_de_archivoDeVista, $parametros_de_vista);
+    }
+
+    private function contarCantidadProductoEnCarrito(int $idProducto, ?string $excluirClave = null): int
+    {
+        $total = 0;
+        if (!empty($_SESSION['carrito']) && is_array($_SESSION['carrito'])) {
+            foreach ($_SESSION['carrito'] as $clave => $item) {
+                if ($excluirClave !== null && (string)$clave === $excluirClave) {
+                    continue;
+                }
+                if ((int)($item['id'] ?? 0) === $idProducto) {
+                    $total += (int)($item['cantidad'] ?? 0);
+                }
+            }
+        }
+        return $total;
     }
 
     /* Agregar producto al carrito mediante jQuery/Fetch */
@@ -82,10 +99,10 @@ class CarritoController extends Controller
             $_SESSION['carrito'] = [];
         }
 
-        $claveItem = $idProducto . '_' . ($talle !== '' ? $talle : 'unico') . '_' . ($color !== '' ? $color : 'default');
-        $cantidadActualEnCarrito = isset($_SESSION['carrito'][$claveItem]) ? (int)$_SESSION['carrito'][$claveItem]['cantidad'] : 0;
+        $claveItem = $idProducto . '_' . $talle . '_' . $color;
+        $cantidadTotalProducto = $this->contarCantidadProductoEnCarrito($idProducto);
 
-        if (($cantidadActualEnCarrito + $cantidadEnviada) > $stockDisponible) {
+        if (($cantidadTotalProducto + $cantidadEnviada) > $stockDisponible) {
             echo json_encode([
                 'status'  => false,
                 'mensaje' => "Stock insuficiente. Disponible: {$stockDisponible} unidades."
@@ -99,14 +116,99 @@ class CarritoController extends Controller
             $_SESSION['carrito'][$claveItem] = [
                 'id'       => $idProducto,
                 'nombre'   => $producto->nombre_prenda ?? 'Producto',
-                'talle'    => $talle !== '' ? $talle : null,
-                'color'    => $color !== '' ? $color : null,
+                'talle'    => $talle,
+                'color'    => $color,
                 'precio'   => (float)$producto->precio,
                 'cantidad' => $cantidadEnviada
             ];
         }
 
         echo json_encode(['status' => true, 'mensaje' => 'Producto agregado al carrito']);
+        exit();
+    }
+
+    /* Editar talle, color y cantidad de un ítem del carrito */
+    public function actioneditar_item($var = null)
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['status' => false, 'mensaje' => 'Método no permitido']);
+            exit();
+        }
+
+        $claveOriginal = $_POST['clave_original'] ?? '';
+        $nuevoTalle    = trim($_POST['talle'] ?? '');
+        $nuevoColor    = trim($_POST['color'] ?? '');
+        $nuevaCantidad = isset($_POST['cantidad']) ? (int)$_POST['cantidad'] : 0;
+
+        if ($claveOriginal === '' || !isset($_SESSION['carrito'][$claveOriginal])) {
+            echo json_encode(['status' => false, 'mensaje' => 'El producto ya no se encuentra en el carrito.']);
+            exit();
+        }
+
+        if ($nuevoTalle === '' || $nuevoColor === '') {
+            echo json_encode(['status' => false, 'mensaje' => 'Por favor, selecciona un talle y un color válidos.']);
+            exit();
+        }
+
+        if ($nuevaCantidad <= 0) {
+            echo json_encode(['status' => false, 'mensaje' => 'La cantidad debe ser mayor a 0.']);
+            exit();
+        }
+
+        $itemOriginal = $_SESSION['carrito'][$claveOriginal];
+        $idProducto   = (int)($itemOriginal['id'] ?? 0);
+
+        $producto = ProductoModel::obtenerConStockPorId($idProducto);
+        if (!$producto) {
+            echo json_encode(['status' => false, 'mensaje' => 'Producto no encontrado.']);
+            exit();
+        }
+
+        $stockDisponible = (int)($producto->stock ?? 0);
+        $otrasUnidades   = $this->contarCantidadProductoEnCarrito($idProducto, $claveOriginal);
+
+        if (($otrasUnidades + $nuevaCantidad) > $stockDisponible) {
+            echo json_encode([
+                'status'  => false,
+                'mensaje' => "Stock insuficiente para '{$producto->nombre_prenda}'. Disponible total: {$stockDisponible} unidades."
+            ]);
+            exit();
+        }
+
+        $nuevaClave = $idProducto . '_' . $nuevoTalle . '_' . $nuevoColor;
+
+        if ($nuevaClave === $claveOriginal) {
+            $_SESSION['carrito'][$claveOriginal]['talle']    = $nuevoTalle;
+            $_SESSION['carrito'][$claveOriginal]['color']    = $nuevoColor;
+            $_SESSION['carrito'][$claveOriginal]['cantidad'] = $nuevaCantidad;
+            $_SESSION['carrito'][$claveOriginal]['precio']   = (float)$producto->precio;
+        } elseif (isset($_SESSION['carrito'][$nuevaClave])) {
+            $_SESSION['carrito'][$nuevaClave]['cantidad'] += $nuevaCantidad;
+            $_SESSION['carrito'][$nuevaClave]['precio']    = (float)$producto->precio;
+            unset($_SESSION['carrito'][$claveOriginal]);
+        } else {
+            // Mantener la posición visual en el carrito
+            $nuevoCarrito = [];
+            foreach ($_SESSION['carrito'] as $clave => $item) {
+                if ((string)$clave === $claveOriginal) {
+                    $nuevoCarrito[$nuevaClave] = [
+                        'id'       => $idProducto,
+                        'nombre'   => $producto->nombre_prenda ?? $itemOriginal['nombre'],
+                        'talle'    => $nuevoTalle,
+                        'color'    => $nuevoColor,
+                        'precio'   => (float)$producto->precio,
+                        'cantidad' => $nuevaCantidad
+                    ];
+                } else {
+                    $nuevoCarrito[$clave] = $item;
+                }
+            }
+            $_SESSION['carrito'] = $nuevoCarrito;
+        }
+
+        echo json_encode(['status' => true, 'mensaje' => 'Pedido del carrito actualizado correctamente.']);
         exit();
     }
 
@@ -154,8 +256,9 @@ class CarritoController extends Controller
         if ($operacion === 'sumar') {
             $producto = ProductoModel::obtenerConStockPorId($idProducto);
             $stockDisponible = (int)($producto->stock ?? 0);
+            $cantidadTotalProducto = $this->contarCantidadProductoEnCarrito($idProducto);
 
-            if (($cantidadActual + 1) > $stockDisponible) {
+            if (($cantidadTotalProducto + 1) > $stockDisponible) {
                 echo json_encode([
                     'status'  => false,
                     'mensaje' => "No hay más stock disponible para esta prenda (Stock máximo: {$stockDisponible})."
@@ -206,11 +309,14 @@ class CarritoController extends Controller
         $error = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $direccion = trim($_POST['direccion'] ?? '');
+            $modalidad   = $_POST['modalidad_entrega'] ?? 'envio';
+            $direccion   = ($modalidad === 'retiro')
+                ? 'Retiro en local - Necochea 2024'
+                : trim($_POST['direccion'] ?? '');
             $medioPagoId = isset($_POST['medio_pago_id']) ? (int)$_POST['medio_pago_id'] : 0;
 
             if ($direccion === '' || $medioPagoId <= 0) {
-                $error = "Por favor completá la dirección de envío y seleccioná un medio de pago.";
+                $error = "Por favor completá la modalidad de entrega/dirección y seleccioná un medio de pago.";
             } else {
                 $idPedido = PedidoModel::registrarPedidoCompleto($idUsuario, $medioPagoId, $direccion, $carrito);
 
@@ -219,8 +325,9 @@ class CarritoController extends Controller
                     unset($_SESSION['error_checkout']);
 
                     $datos = [
-                        "titulo"   => "Pedido Exitoso",
-                        "idPedido" => $idPedido
+                        "titulo"    => "Pedido Exitoso",
+                        "idPedido"  => $idPedido,
+                        "direccion" => $direccion
                     ];
                     $parametros_de_vista = [
                         "head"   => SiteController::head(),
@@ -238,7 +345,13 @@ class CarritoController extends Controller
             }
         }
 
-        $datos = ["titulo" => "Finalizar Compra"];
+        $usuario = UserModel::obtenerPorId($idUsuario);
+        $mediosPago = PedidoModel::obtenerMediosPago();
+        $datos = [
+            "titulo"            => "Finalizar Compra",
+            "direccion_usuario" => $usuario->direccion ?? '',
+            "medios_pago"       => $mediosPago
+        ];
         $parametros_de_vista = [
             "head"   => SiteController::head(),
             "topbar" => SiteController::topbar(),

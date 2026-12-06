@@ -247,10 +247,15 @@ class AdminController extends Controller
             $nuevo_estado = trim($_POST['estado'] ?? 'Pendiente');
 
             if ($pedido_id > 0) {
-                PedidoModel::actualizarEstado($pedido_id, $nuevo_estado);
+                $res = PedidoModel::actualizarEstadoConStock($pedido_id, $nuevo_estado);
 
-                // Si se marca en estado "Entregado", se genera y envía la factura en PDF por correo al cliente
-                if (strcasecmp($nuevo_estado, 'Entregado') === 0) {
+                if (empty($res['status'])) {
+                    $_SESSION['admin_mensaje'] = [
+                        'tipo'  => 'danger',
+                        'texto' => htmlspecialchars($res['error'] ?? "No se pudo actualizar el estado del pedido #{$pedido_id}.")
+                    ];
+                } elseif (strcasecmp($nuevo_estado, 'Entregado') === 0) {
+                    // Si se marca en estado "Entregado", se genera y envía la factura en PDF por correo al cliente
                     $envio = \app\services\FacturaService::enviarFacturaEntregado($pedido_id);
                     if ($envio['status']) {
                         $_SESSION['admin_mensaje'] = [
@@ -263,6 +268,18 @@ class AdminController extends Controller
                             'texto' => "El pedido se actualizó a 'Entregado', pero ocurrió un aviso con el envío del correo: " . htmlspecialchars($envio['error'])
                         ];
                     }
+                } elseif (strcasecmp($nuevo_estado, 'Cancelado') === 0) {
+                    $extra = '';
+                    if (strcasecmp($res['estado_anterior'] ?? '', 'Cancelado') !== 0) {
+                        $aviso = \app\services\FacturaService::enviarAvisoCancelacion($pedido_id, '', 'admin');
+                        if (!empty($aviso['email_cliente'])) {
+                            $extra = " Se envió un aviso por correo al cliente.";
+                        }
+                    }
+                    $_SESSION['admin_mensaje'] = [
+                        'tipo'  => 'success',
+                        'texto' => "El pedido #{$pedido_id} fue marcado como 'Cancelado' y se restauró el stock de sus prendas.{$extra}"
+                    ];
                 } else {
                     $_SESSION['admin_mensaje'] = [
                         'tipo'  => 'success',
@@ -274,6 +291,114 @@ class AdminController extends Controller
             header("Location: " . self::$path . "admin/detallePedido?id=" . $pedido_id);
             exit();
         }
+    }
+
+    public function actionEditarPedido()
+    {
+        $pedido_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $pedido = null;
+        $detalles = [];
+
+        if ($pedido_id > 0) {
+            $pedido = PedidoModel::obtenerPedidoConCliente($pedido_id);
+            $detalles = PedidoModel::obtenerDetallesPorPedidoId($pedido_id);
+        }
+
+        $this->renderAdmin('form_pedido', [
+            "titulo"      => "Editar Pedido #" . ($pedido_id ?: ''),
+            "pedido"      => $pedido,
+            "detalles"    => is_array($detalles) ? $detalles : [],
+            "productos"   => ProductoModel::obtenerProductosConStock(),
+            "medios_pago" => PedidoModel::obtenerMediosPago()
+        ]);
+    }
+
+    public function actionGuardarPedido()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: " . self::$path . "admin/pedidos");
+            exit();
+        }
+
+        $pedido_id    = isset($_POST['pedido_id']) ? (int)$_POST['pedido_id'] : 0;
+        $direccion    = trim($_POST['direccion'] ?? '');
+        $idPago       = isset($_POST['id_pago']) ? (int)$_POST['id_pago'] : 0;
+        $nuevo_estado = trim($_POST['estado'] ?? 'Pendiente');
+
+        $productosIds = $_POST['producto_id'] ?? [];
+        $talles       = $_POST['talle'] ?? [];
+        $colores      = $_POST['color'] ?? [];
+        $cantidades   = $_POST['cantidad'] ?? [];
+
+        $itemsNuevos = [];
+        if (is_array($productosIds)) {
+            foreach ($productosIds as $i => $prodId) {
+                $pid  = (int)$prodId;
+                $cant = isset($cantidades[$i]) ? (int)$cantidades[$i] : 0;
+                if ($pid > 0 && $cant > 0) {
+                    $itemsNuevos[] = [
+                        'producto_id' => $pid,
+                        'talle'       => trim($talles[$i] ?? ''),
+                        'color'       => trim($colores[$i] ?? ''),
+                        'cantidad'    => $cant
+                    ];
+                }
+            }
+        }
+
+        $res = PedidoModel::actualizarPedidoCompleto(
+            $pedido_id,
+            [
+                'direccion' => $direccion,
+                'id_pago'   => $idPago,
+                'estado'    => $nuevo_estado
+            ],
+            $itemsNuevos,
+            false,
+            null
+        );
+
+        if (empty($res['status'])) {
+            $_SESSION['admin_mensaje'] = [
+                'tipo'  => 'danger',
+                'texto' => htmlspecialchars($res['error'] ?? "No se pudo guardar la edición del pedido #{$pedido_id}.")
+            ];
+            header("Location: " . self::$path . "admin/editarPedido?id=" . $pedido_id);
+            exit();
+        }
+
+        if (
+            strcasecmp($nuevo_estado, 'Entregado') === 0 &&
+            strcasecmp($res['estado_anterior'] ?? '', 'Entregado') !== 0
+        ) {
+            $envio = \app\services\FacturaService::enviarFacturaEntregado($pedido_id);
+            if ($envio['status']) {
+                $_SESSION['admin_mensaje'] = [
+                    'tipo'  => 'success',
+                    'texto' => "¡Pedido #{$pedido_id} editado y marcado como 'Entregado'! Se envió la factura en PDF por correo a " . htmlspecialchars($envio['email'] ?? 'su casilla') . "."
+                ];
+            } else {
+                $_SESSION['admin_mensaje'] = [
+                    'tipo'  => 'warning',
+                    'texto' => "Pedido #{$pedido_id} actualizado a 'Entregado', pero ocurrió un aviso con el envío del correo: " . htmlspecialchars($envio['error'])
+                ];
+            }
+        } elseif (strcasecmp($nuevo_estado, 'Cancelado') === 0 && strcasecmp($res['estado_anterior'] ?? '', 'Cancelado') !== 0) {
+            $aviso = \app\services\FacturaService::enviarAvisoCancelacion($pedido_id, '', 'admin');
+            $extra = !empty($aviso['email_cliente']) ? " Se notificó al cliente por correo." : "";
+            $_SESSION['admin_mensaje'] = [
+                'tipo'  => 'success',
+                'texto' => "El pedido #{$pedido_id} fue editado y cancelado correctamente (se restauró el stock de las prendas).{$extra}"
+            ];
+        } else {
+            $_SESSION['admin_mensaje'] = [
+                'tipo'  => 'success',
+                'texto' => "El pedido #{$pedido_id} se actualizó correctamente."
+            ];
+        }
+
+        header("Location: " . self::$path . "admin/detallePedido?id=" . $pedido_id);
+        exit();
     }
 
     public function actionDescargarFactura()

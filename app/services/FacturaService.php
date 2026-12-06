@@ -264,6 +264,63 @@ class FacturaService
     }
 
     /**
+     * Crea y configura una instancia de PHPMailer con los parámetros SMTP del entorno.
+     */
+    private static function crearMailer(): PHPMailer
+    {
+        $mail = new PHPMailer(true);
+
+        $mail->isSMTP();
+        $mail->Host       = $_ENV['MAIL_HOST'] ?? 'smtp.gmail.com';
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
+        $mail->Password   = $_ENV['MAIL_PASS'] ?? 'kjrybizdawrdfjdc';
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = (int)($_ENV['MAIL_PORT'] ?? 587);
+        $mail->CharSet    = 'UTF-8';
+        $mail->Timeout    = 10;
+        $mail->SMTPOptions = [
+            'ssl' => [
+                'verify_peer'       => false,
+                'verify_peer_name'  => false,
+                'allow_self_signed' => true
+            ]
+        ];
+
+        $fromEmail = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
+        $fromName  = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
+        $mail->setFrom($fromEmail, $fromName);
+
+        return $mail;
+    }
+
+    /**
+     * Construye las filas HTML del detalle de prendas para los correos transaccionales.
+     */
+    private static function renderFilasProductosHtml(array $detalles): string
+    {
+        $filasProductos = '';
+        foreach ($detalles as $det) {
+            $nombreProd = htmlspecialchars($det->producto_nombre ?? ($det->nombre_prenda ?? 'Prenda'));
+            $talleProd  = htmlspecialchars(!empty($det->talle) ? $det->talle : '-');
+            $colorProd  = htmlspecialchars(!empty($det->color) ? $det->color : '-');
+            $cantProd   = (int)($det->cantidad ?? 1);
+            $subtProd   = number_format($det->subtotal ?? 0, 2, ',', '.');
+
+            $filasProductos .= "
+                <tr>
+                    <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13.5px; color: #1f2937;'><strong>{$nombreProd}</strong></td>
+                    <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; text-align: center; color: #4b5563;'>{$talleProd}</td>
+                    <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; text-align: center; color: #4b5563;'>{$colorProd}</td>
+                    <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; text-align: center; color: #4b5563;'>{$cantProd}</td>
+                    <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13.5px; text-align: right; color: #111827; font-weight: bold;'>\${$subtProd}</td>
+                </tr>
+            ";
+        }
+        return $filasProductos;
+    }
+
+    /**
      * Envía por correo la factura en PDF cuando el pedido se marca en estado 'Entregado'
      *
      * @param int $idPedido
@@ -298,28 +355,7 @@ class FacturaService
             $pdfBinario = self::generarPDF($pedido, $detalles);
 
             // 2. Configurar el cliente de correo PHPMailer
-            $mail = new PHPMailer(true);
-
-            $mail->isSMTP();
-            $mail->Host       = $_ENV['MAIL_HOST'] ?? 'smtp.gmail.com';
-            $mail->SMTPAuth   = true;
-            $mail->Username   = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
-            $mail->Password   = $_ENV['MAIL_PASS'] ?? 'kjrybizdawrdfjdc';
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port       = (int)($_ENV['MAIL_PORT'] ?? 587);
-            $mail->CharSet    = 'UTF-8';
-            $mail->Timeout    = 15;
-            $mail->SMTPOptions = [
-                'ssl' => [
-                    'verify_peer'       => false,
-                    'verify_peer_name'  => false,
-                    'allow_self_signed' => true
-                ]
-            ];
-
-            $fromEmail = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
-            $fromName  = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
-            $mail->setFrom($fromEmail, $fromName);
+            $mail = self::crearMailer();
             $mail->addAddress($email, $pedido->cliente_nombre ?? 'Cliente');
 
             // 3. Adjuntar la factura en PDF
@@ -332,26 +368,7 @@ class FacturaService
             $clienteNombre   = htmlspecialchars($pedido->cliente_nombre ?? 'Cliente');
             $direccion       = htmlspecialchars($pedido->cliente_direccion ?? ($pedido->direccion ?? 'Retiro en sucursal'));
             $medioPago       = htmlspecialchars($pedido->medio_pago_nombre ?? 'Medio de pago registrado');
-
-            // Filas HTML de los productos
-            $filasProductos = '';
-            foreach ($detalles as $det) {
-                $nombreProd = htmlspecialchars($det->producto_nombre ?? ($det->nombre_prenda ?? 'Prenda'));
-                $talleProd  = htmlspecialchars(!empty($det->talle) ? $det->talle : '-');
-                $colorProd  = htmlspecialchars(!empty($det->color) ? $det->color : '-');
-                $cantProd   = (int)($det->cantidad ?? 1);
-                $subtProd   = number_format($det->subtotal ?? 0, 2, ',', '.');
-
-                $filasProductos .= "
-                    <tr>
-                        <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13.5px; color: #1f2937;'><strong>{$nombreProd}</strong></td>
-                        <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; text-align: center; color: #4b5563;'>{$talleProd}</td>
-                        <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; text-align: center; color: #4b5563;'>{$colorProd}</td>
-                        <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; text-align: center; color: #4b5563;'>{$cantProd}</td>
-                        <td style='padding: 9px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13.5px; text-align: right; color: #111827; font-weight: bold;'>\${$subtProd}</td>
-                    </tr>
-                ";
-            }
+            $filasProductos  = self::renderFilasProductosHtml($detalles);
 
             $mail->isHTML(true);
             $mail->Subject = "¡Tu pedido #{$pedido->id} ha sido entregado! - Factura de compra adjunta - Nova Void Store";
@@ -469,5 +486,157 @@ class FacturaService
                 'email'  => $email
             ];
         }
+    }
+
+    /**
+     * Envía aviso de cancelación por correo electrónico (al cliente y a la tienda).
+     *
+     * @param int    $idPedido
+     * @param string $motivo
+     * @param string $canceladoPor 'cliente' | 'admin'
+     * @return array ['status' => bool, 'email_cliente' => bool, 'email_tienda' => bool, 'error' => string]
+     */
+    public static function enviarAvisoCancelacion(int $idPedido, string $motivo = '', string $canceladoPor = 'cliente'): array
+    {
+        if ($idPedido <= 0) {
+            return ['status' => false, 'error' => 'ID de pedido inválido.'];
+        }
+
+        $pedido = PedidoModel::obtenerPedidoConCliente($idPedido);
+        if (!$pedido) {
+            return ['status' => false, 'error' => "El pedido #{$idPedido} no existe."];
+        }
+
+        $detalles = PedidoModel::obtenerDetallesPorPedidoId($idPedido);
+        if (!is_array($detalles)) {
+            $detalles = [];
+        }
+
+        $emailCliente    = trim($pedido->cliente_email ?? '');
+        $emailTienda     = trim($_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com');
+        $clienteNombre   = htmlspecialchars($pedido->cliente_nombre ?? 'Cliente');
+        $clienteTel      = htmlspecialchars($pedido->cliente_telefono ?? 'No informado');
+        $direccion       = htmlspecialchars($pedido->cliente_direccion ?? ($pedido->direccion ?? 'Retiro en sucursal'));
+        $medioPago       = htmlspecialchars($pedido->medio_pago_nombre ?? 'No especificado');
+        $totalFormateado = number_format($pedido->total ?? 0, 2, ',', '.');
+        $fechaFormateada = !empty($pedido->fecha) ? date('d/m/Y H:i', strtotime($pedido->fecha)) : date('d/m/Y');
+        $motivoLimpio    = trim($motivo);
+        $motivoHtml      = $motivoLimpio !== ''
+            ? "<p style='margin: 10px 0 0 0; font-size: 13.5px; color: #374151;'><strong>Motivo indicado:</strong> " . htmlspecialchars($motivoLimpio) . "</p>"
+            : '';
+        $filasProductos  = self::renderFilasProductosHtml($detalles);
+
+        $esTransferencia = (stripos($pedido->medio_pago_nombre ?? '', 'transferencia') !== false)
+            || ((int)($pedido->id_pago ?? 0) === 2);
+
+        $notaPagoHtml = $esTransferencia
+            ? "<div style='background-color: #fff3cd; border: 1px solid #ffecb5; border-radius: 8px; padding: 14px; margin: 18px 0; font-size: 13.5px; color: #664d03;'>
+                   <strong>Sobre el pago por Transferencia Bancaria:</strong> Si ya realizaste la transferencia, respondé a este correo con el comprobante o tu alias/CBU para coordinar el reintegro.
+               </div>"
+            : "<div style='background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 14px; margin: 18px 0; font-size: 13.5px; color: #4b5563;'>
+                   El pedido figuraba con pago en efectivo/contra entrega, por lo que no tenés cargos pendientes y el stock fue liberado automáticamente.
+               </div>";
+
+        $enviadoCliente = false;
+        $enviadoTienda  = false;
+        $ultimoError    = '';
+
+        // 1. Aviso de confirmación al cliente
+        if (!empty($emailCliente) && filter_var($emailCliente, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $mailCliente = self::crearMailer();
+                $mailCliente->addAddress($emailCliente, $pedido->cliente_nombre ?? 'Cliente');
+                $mailCliente->isHTML(true);
+                $mailCliente->Subject = "Pedido #{$pedido->id} cancelado - Nova Void Store";
+
+                $textoIntro = ($canceladoPor === 'admin')
+                    ? "Te informamos que tu pedido <strong>#{$pedido->id}</strong> ha sido cancelado por el local y el stock de las prendas fue restaurado."
+                    : "Confirmamos que cancelaste tu pedido <strong>#{$pedido->id}</strong> desde tu perfil y el stock de las prendas fue liberado automáticamente.";
+
+                $mailCliente->Body = "
+                    <div style='font-family: Arial, Helvetica, sans-serif; max-width: 620px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden;'>
+                        <div style='background-color: #212529; padding: 22px 28px; text-align: center;'>
+                            <h1 style='color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 2px; font-weight: 800;'>NOVA VOID</h1>
+                            <p style='color: #adb5bd; margin: 4px 0 0 0; font-size: 12px;'>AVISO DE CANCELACIÓN</p>
+                        </div>
+                        <div style='background-color: #f8d7da; border-bottom: 1px solid #f5c2c7; padding: 12px 20px; text-align: center;'>
+                            <span style='color: #842029; font-weight: bold; font-size: 14.5px;'>Pedido #{$pedido->id} — Estado: Cancelado</span>
+                        </div>
+                        <div style='padding: 26px;'>
+                            <p style='font-size: 15.5px; color: #212529; margin-top: 0;'>Hola <strong>{$clienteNombre}</strong>,</p>
+                            <p style='font-size: 14px; color: #4b5563; line-height: 1.6;'>{$textoIntro}</p>
+                            {$motivoHtml}
+                            <div style='background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 15px; margin: 18px 0; font-size: 13.5px; color: #374151;'>
+                                <p style='margin: 0 0 6px 0;'><strong>N° de Pedido:</strong> #{$pedido->id} &nbsp;|&nbsp; <strong>Fecha:</strong> {$fechaFormateada}</p>
+                                <p style='margin: 0 0 6px 0;'><strong>Entrega / Retiro:</strong> {$direccion}</p>
+                                <p style='margin: 0;'><strong>Medio de pago:</strong> {$medioPago} &nbsp;|&nbsp; <strong>Total:</strong> \${$totalFormateado}</p>
+                            </div>
+                            {$notaPagoHtml}
+                            <table style='width: 100%; border-collapse: collapse; margin-top: 10px;'>
+                                <thead>
+                                    <tr style='background-color: #f3f4f6;'>
+                                        <th style='padding: 8px 12px; font-size: 12px; text-align: left; color: #4b5563; border-bottom: 2px solid #e5e7eb;'>PRODUCTO</th>
+                                        <th style='padding: 8px 12px; font-size: 12px; text-align: center; color: #4b5563; border-bottom: 2px solid #e5e7eb;'>TALLE</th>
+                                        <th style='padding: 8px 12px; font-size: 12px; text-align: center; color: #4b5563; border-bottom: 2px solid #e5e7eb;'>COLOR</th>
+                                        <th style='padding: 8px 12px; font-size: 12px; text-align: center; color: #4b5563; border-bottom: 2px solid #e5e7eb;'>CANT.</th>
+                                        <th style='padding: 8px 12px; font-size: 12px; text-align: right; color: #4b5563; border-bottom: 2px solid #e5e7eb;'>SUBTOTAL</th>
+                                    </tr>
+                                </thead>
+                                <tbody>{$filasProductos}</tbody>
+                            </table>
+                            <p style='font-size: 13px; color: #6b7280; margin-top: 20px; margin-bottom: 0;'>
+                                Ante cualquier consulta podés responder a este correo o escribirnos a novavoid@gmail.com.
+                            </p>
+                        </div>
+                    </div>
+                ";
+                $mailCliente->AltBody = "Hola {$clienteNombre}, el pedido #{$pedido->id} fue cancelado y su stock fue restaurado.";
+                $mailCliente->send();
+                $enviadoCliente = true;
+            } catch (\Throwable $e) {
+                $ultimoError = $e->getMessage();
+                error_log("Error al enviar confirmación de cancelación al cliente: " . $ultimoError);
+            }
+        }
+
+        // 2. Notificación interna a la tienda si canceló el cliente
+        if ($canceladoPor === 'cliente' && !empty($emailTienda) && filter_var($emailTienda, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $mailTienda = self::crearMailer();
+                $mailTienda->addAddress($emailTienda, 'Administración Nova Void');
+                if (!empty($emailCliente) && filter_var($emailCliente, FILTER_VALIDATE_EMAIL)) {
+                    $mailTienda->addReplyTo($emailCliente, $pedido->cliente_nombre ?? 'Cliente');
+                }
+                $mailTienda->isHTML(true);
+                $mailTienda->Subject = "[Cancelación Cliente] Pedido #{$pedido->id} cancelado por {$clienteNombre}";
+                $mailTienda->Body = "
+                    <div style='font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 22px;'>
+                        <h2 style='margin-top: 0; color: #842029;'>Pedido #{$pedido->id} cancelado por el cliente</h2>
+                        <p style='font-size: 14px; color: #374151;'>El cliente canceló este pedido desde su perfil. El stock ya fue restaurado automáticamente en el sistema.</p>
+                        <ul style='font-size: 14px; color: #374151; line-height: 1.7;'>
+                            <li><strong>Cliente:</strong> {$clienteNombre} ({$emailCliente})</li>
+                            <li><strong>Teléfono:</strong> {$clienteTel}</li>
+                            <li><strong>Entrega / Retiro:</strong> {$direccion}</li>
+                            <li><strong>Medio de pago:</strong> {$medioPago}</li>
+                            <li><strong>Total:</strong> \${$totalFormateado}</li>
+                        </ul>
+                        {$motivoHtml}
+                    </div>
+                ";
+                $mailTienda->AltBody = "El cliente {$clienteNombre} ({$emailCliente}) canceló el pedido #{$pedido->id}. Motivo: " . ($motivoLimpio ?: 'No especificado');
+                $mailTienda->send();
+                $enviadoTienda = true;
+            } catch (\Throwable $e) {
+                $ultimoError = $e->getMessage();
+                error_log("Error al notificar cancelación a la tienda: " . $ultimoError);
+            }
+        }
+
+        return [
+            'status'        => ($enviadoCliente || $enviadoTienda),
+            'email_cliente' => $enviadoCliente,
+            'email_tienda'  => $enviadoTienda,
+            'error'         => $ultimoError
+        ];
     }
 }

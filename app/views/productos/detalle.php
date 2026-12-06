@@ -99,6 +99,16 @@
                         <small id="avisoColor" class="text-danger d-none mt-1">Por favor, seleccioná un color antes de agregar al carrito.</small>
                     </div>
 
+                    <!-- Selección de Cantidad -->
+                    <div class="mb-4">
+                        <label for="cantidadSeleccionada" class="form-label fw-bold small">Cantidad:</label>
+                        <div class="d-inline-flex align-items-center border rounded bg-white">
+                            <button type="button" class="btn btn-sm btn-link text-dark text-decoration-none px-3 fw-bold" id="btnRestarDetalle">−</button>
+                            <input type="number" id="cantidadSeleccionada" class="form-control form-control-sm border-0 text-center fw-bold" value="1" min="1" style="width: 55px; box-shadow: none;">
+                            <button type="button" class="btn btn-sm btn-link text-dark text-decoration-none px-3 fw-bold" id="btnSumarDetalle">+</button>
+                        </div>
+                    </div>
+
                     <input type="hidden" name="id_producto" id="id_producto" value="<?= $producto->id_producto ?>">
                     <input type="hidden" name="talle" id="talleSeleccionado" value="">
                     <input type="hidden" name="color" id="colorSeleccionado" value="">
@@ -155,6 +165,10 @@
                             <span class="fw-bold fs-6 text-dark" id="modalColorElegido">-</span>
                         </div>
                         <div class="border-start ps-3">
+                            <span class="text-muted small d-block">Cantidad</span>
+                            <span class="fw-bold fs-6 text-dark" id="modalCantidadElegida">1</span>
+                        </div>
+                        <div class="border-start ps-3">
                             <span class="text-muted small d-block">Precio</span>
                             <span class="fw-bold fs-6 text-dark">$<?= number_format($producto->precio ?? 0, 2, ',', '.') ?></span>
                         </div>
@@ -163,7 +177,7 @@
                     <!-- Botones de Acción -->
                     <div class="d-grid gap-2">
                         <a href="<?= $ruta ?>carrito" class="btn btn-dark py-2 fw-semibold">
-                            Ver Carrito y Finalizar Compra
+                            Ver Carrito (Editar o Finalizar Compra)
                         </a>
                         <button type="button" class="btn btn-outline-dark py-2" data-bs-dismiss="modal">
                             Seguir eligiendo prendas
@@ -238,6 +252,22 @@
                         return false;
                     }
                 }, true);
+            }
+
+            const inputCantidad = document.getElementById('cantidadSeleccionada');
+            const btnRestarDetalle = document.getElementById('btnRestarDetalle');
+            const btnSumarDetalle = document.getElementById('btnSumarDetalle');
+            if (btnRestarDetalle && inputCantidad) {
+                btnRestarDetalle.addEventListener('click', function () {
+                    const val = parseInt(inputCantidad.value, 10) || 1;
+                    if (val > 1) inputCantidad.value = val - 1;
+                });
+            }
+            if (btnSumarDetalle && inputCantidad) {
+                btnSumarDetalle.addEventListener('click', function () {
+                    const val = parseInt(inputCantidad.value, 10) || 1;
+                    inputCantidad.value = val + 1;
+                });
             }
         });
     </script>

@@ -207,6 +207,14 @@
             background-color: #5c636a;
             color: #ffffff;
         }
+        .btn-primary {
+            background-color: #007bff;
+            color: #ffffff;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+            color: #ffffff;
+        }
 
         .estado-form-card {
             background: #ffffff;
@@ -250,6 +258,9 @@
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <?php if (!empty($datos['pedido'])): ?>
+                            <a href="<?= $ruta ?>admin/editarPedido?id=<?= $datos['pedido']->id ?>" class="btn btn-primary" style="padding: 8px 16px; font-size: 14px; font-weight: 700;">
+                                ✏️ Editar Pedido
+                            </a>
                             <a href="<?= $ruta ?>admin/descargarFactura?id=<?= $datos['pedido']->id ?>" target="_blank" class="btn-outline" style="background: #212529; color: #ffffff; border-color: #212529;">
                                 📄 Descargar Factura (PDF)
                             </a>
@@ -265,9 +276,13 @@
                     <?php 
                         $tipoMsg = $_SESSION['admin_mensaje']['tipo'] ?? 'success';
                         $textoMsg = $_SESSION['admin_mensaje']['texto'] ?? '';
-                        $bgColor = ($tipoMsg === 'success') ? '#d1e7dd' : '#fff3cd';
-                        $textColor = ($tipoMsg === 'success') ? '#0f5132' : '#664d03';
-                        $borderColor = ($tipoMsg === 'success') ? '#badbcc' : '#ffecb5';
+                        if ($tipoMsg === 'success') {
+                            $bgColor = '#d1e7dd'; $textColor = '#0f5132'; $borderColor = '#badbcc';
+                        } elseif ($tipoMsg === 'danger') {
+                            $bgColor = '#f8d7da'; $textColor = '#842029'; $borderColor = '#f5c2c7';
+                        } else {
+                            $bgColor = '#fff3cd'; $textColor = '#664d03'; $borderColor = '#ffecb5';
+                        }
                         unset($_SESSION['admin_mensaje']);
                     ?>
                     <div style="background-color: <?= $bgColor ?>; color: <?= $textColor ?>; border: 1px solid <?= $borderColor ?>; padding: 14px 18px; border-radius: 6px; margin-bottom: 20px; font-size: 15px; font-weight: 500;">
@@ -332,9 +347,16 @@
 
             <!-- Tabla de productos del pedido -->
             <div class="card">
-                <h3 style="margin: 0 0 10px 0; font-size: 19px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #212529;">
-                    PRODUCTOS COMPRADOS EN ESTE PEDIDO
-                </h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                    <h3 style="margin: 0; font-size: 19px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #212529;">
+                        PRODUCTOS COMPRADOS EN ESTE PEDIDO
+                    </h3>
+                    <?php if (!empty($datos['pedido'])): ?>
+                        <a href="<?= $ruta ?>admin/editarPedido?id=<?= $datos['pedido']->id ?>" class="btn btn-primary" style="padding: 7px 14px; font-size: 13.5px;">
+                            ✏️ Editar Prendas / Datos
+                        </a>
+                    <?php endif; ?>
+                </div>
                 <hr>
 
                 <div class="table-responsive">

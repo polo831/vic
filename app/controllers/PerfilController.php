@@ -19,29 +19,31 @@ class PerfilController extends Controller
 
     public function actionIndex($var = null)
     {
+        static::path();
         // Priorizamos 'id' que es el nombre real de la columna en tu BD
         $idUsuario = $_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? null;
 
         if (!$idUsuario) {
-            header("Location: /novavoid-new2/public/auth/login");
+            header("Location: " . self::$path . "auth/login");
             exit();
         }
 
-        static::path();
         $ruta = self::$path;
         $usuario = UserModel::obtenerPorId($idUsuario);
         $pedidos = PedidoModel::obtenerPorUsuario($idUsuario);
+        $mediosPago = PedidoModel::obtenerMediosPago();
 
         $exito = $_SESSION['perfil_exito'] ?? null;
         $error = $_SESSION['perfil_error'] ?? null;
         unset($_SESSION['perfil_exito'], $_SESSION['perfil_error']);
 
         $datos = [
-            "titulo"   => "Mi Perfil",
-            "usuario"  => $usuario,
-            "pedidos"  => $pedidos,
-            "exito"    => $exito,
-            "error"    => $error
+            "titulo"      => "Mi Perfil",
+            "usuario"     => $usuario,
+            "pedidos"     => $pedidos,
+            "medios_pago" => $mediosPago,
+            "exito"       => $exito,
+            "error"       => $error
         ];
 
         $head = SiteController::head();
@@ -63,13 +65,13 @@ class PerfilController extends Controller
         $idUsuario = $_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? null;
 
         if (!$idUsuario) {
-            header("Location: /novavoid-new2/public/auth/login");
+            header("Location: " . self::$path . "auth/login");
             exit();
         }
 
         $usuario = UserModel::obtenerPorId($idUsuario);
         if (!$usuario) {
-            header("Location: /novavoid-new2/public/auth/login");
+            header("Location: " . self::$path . "auth/login");
             exit();
         }
 
@@ -169,6 +171,120 @@ class PerfilController extends Controller
         header('Content-Disposition: inline; filename="' . $nombreArchivo . '"');
         header('Content-Length: ' . strlen($pdfBinario));
         echo $pdfBinario;
+        exit();
+    }
+
+    public function actionEditarPedido()
+    {
+        SessionController::onlyUsers();
+        static::path();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
+        $idUsuario = $_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? null;
+        $idPedido  = isset($_POST['pedido_id']) ? (int)$_POST['pedido_id'] : 0;
+
+        if (!$idUsuario || $idPedido <= 0) {
+            $_SESSION['perfil_error'] = "Pedido inválido.";
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
+        $direccion = trim($_POST['direccion'] ?? '');
+        $idPago    = isset($_POST['id_pago']) ? (int)$_POST['id_pago'] : 0;
+
+        $productosIds = $_POST['producto_id'] ?? [];
+        $talles       = $_POST['talle'] ?? [];
+        $colores      = $_POST['color'] ?? [];
+        $cantidades   = $_POST['cantidad'] ?? [];
+
+        $itemsNuevos = [];
+        if (is_array($productosIds)) {
+            foreach ($productosIds as $i => $prodId) {
+                $pid = (int)$prodId;
+                $cant = isset($cantidades[$i]) ? (int)$cantidades[$i] : 0;
+                if ($pid > 0 && $cant > 0) {
+                    $itemsNuevos[] = [
+                        'producto_id' => $pid,
+                        'talle'       => trim($talles[$i] ?? ''),
+                        'color'       => trim($colores[$i] ?? ''),
+                        'cantidad'    => $cant
+                    ];
+                }
+            }
+        }
+
+        $res = PedidoModel::actualizarPedidoCompleto(
+            $idPedido,
+            [
+                'direccion' => $direccion,
+                'id_pago'   => $idPago,
+                'estado'    => 'Pendiente'
+            ],
+            $itemsNuevos,
+            true,
+            (int)$idUsuario
+        );
+
+        if (!empty($res['status'])) {
+            $_SESSION['perfil_exito'] = "El pedido #{$idPedido} fue actualizado correctamente.";
+        } else {
+            $_SESSION['perfil_error'] = $res['error'] ?? "No se pudo actualizar el pedido.";
+        }
+
+        header("Location: " . self::$path . "perfil");
+        exit();
+    }
+
+    public function actionCancelarPedido()
+    {
+        SessionController::onlyUsers();
+        static::path();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
+        $idUsuario = $_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? null;
+        $idPedido  = isset($_POST['pedido_id']) ? (int)$_POST['pedido_id'] : 0;
+        $motivo    = mb_substr(trim($_POST['motivo'] ?? ''), 0, 300);
+
+        if (!$idUsuario || $idPedido <= 0) {
+            $_SESSION['perfil_error'] = "Pedido inválido.";
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
+        $pedido = PedidoModel::obtenerPedidoConCliente($idPedido);
+        if (!$pedido || (int)($pedido->id_usuario ?? 0) !== (int)$idUsuario) {
+            $_SESSION['perfil_error'] = "No tienes permiso para cancelar este pedido.";
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
+        if (strcasecmp($pedido->estado ?? '', 'Pendiente') !== 0) {
+            $_SESSION['perfil_error'] = "Solo se pueden cancelar desde la web los pedidos en estado 'Pendiente'. Si ya está en preparación o enviado, comunicate con el local.";
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
+        $res = PedidoModel::actualizarEstadoConStock($idPedido, 'Cancelado');
+        if (!empty($res['status'])) {
+            $envio = \app\services\FacturaService::enviarAvisoCancelacion($idPedido, $motivo, 'cliente');
+            $mensaje = "Tu pedido #{$idPedido} fue cancelado correctamente y el stock fue restaurado.";
+            if (!empty($envio['status'])) {
+                $mensaje .= " Enviamos el aviso por correo electrónico.";
+            }
+            $_SESSION['perfil_exito'] = $mensaje;
+        } else {
+            $_SESSION['perfil_error'] = $res['error'] ?? "No se pudo cancelar el pedido.";
+        }
+
+        header("Location: " . self::$path . "perfil");
         exit();
     }
 }

@@ -181,6 +181,22 @@
             background-color: #000000;
             color: #ffffff;
         }
+        .btn-primary {
+            background-color: #007bff;
+            color: #ffffff;
+            padding: 7px 15px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            transition: background-color 0.2s;
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+            color: #ffffff;
+        }
         .btn-outline {
             border: 1px solid #212529;
             background: #ffffff;
@@ -276,7 +292,7 @@
                                 <th>FORMA DE PAGO</th>
                                 <th>TOTAL</th>
                                 <th>ESTADO</th>
-                                <th>ACCIÓN</th>
+                                <th style="text-align: center;">ACCIONES</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -313,9 +329,12 @@
                                                 <?= htmlspecialchars($est) ?>
                                             </span>
                                         </td>
-                                        <td>
-                                            <a href="<?=$ruta?>admin/detallePedido?id=<?= $ped->id ?>" class="btn-detalle">
+                                        <td style="text-align: center; white-space: nowrap;">
+                                            <a href="<?=$ruta?>admin/detallePedido?id=<?= $ped->id ?>" class="btn-detalle" style="margin-right: 6px;">
                                                 Ver Detalle
+                                            </a>
+                                            <a href="<?=$ruta?>admin/editarPedido?id=<?= $ped->id ?>" class="btn-primary">
+                                                Editar
                                             </a>
                                         </td>
                                     </tr>

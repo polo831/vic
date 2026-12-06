@@ -17,12 +17,20 @@
                 <div class="card shadow-sm border-0 p-5 bg-white">
                     <div class="card-body">
                         <div class="mb-4 text-success display-4 fw-bold">✓</div>
-                        <h2 class="fw-bold mb-3">¡Compra realizada con éxito!</h2>
-                        <p class="text-muted mb-4">
-                            Tu pedido ha sido registrado correctamente en nuestro sistema. 
-                            Pronto nos pondremos en contacto contigo para coordinar el envío y los detalles de pago.
+                        <h2 class="fw-bold mb-2">¡Compra realizada con éxito!</h2>
+                        <?php if (!empty($datos['idPedido'])): ?>
+                            <p class="fw-semibold text-dark mb-3">Pedido #<?= (int)$datos['idPedido'] ?></p>
+                        <?php endif; ?>
+                        <p class="text-muted mb-3">
+                            Tu pedido quedó registrado en estado <strong>Pendiente</strong>. Pronto nos pondremos en contacto contigo para coordinar la entrega o el retiro en el local (Necochea 2024) y los detalles de pago.
                         </p>
-                        <a href="<?= $ruta ?? '' ?>productos/catalogo" class="btn btn-dark w-100 py-2 fw-bold text-uppercase" style="letter-spacing: 0.5px;">Volver al Catálogo</a>
+                        <div class="alert alert-light border small text-start mb-4">
+                            Si necesitás modificar o cancelar tu compra, podés hacerlo directamente desde <a href="<?= $ruta ?? '' ?>perfil" class="fw-semibold text-dark">Mi Perfil</a> mientras el pedido siga <strong>Pendiente</strong>. Una vez en preparación, escribinos a <strong>novavoid@gmail.com</strong> o por Instagram <strong>@novavoid</strong>.
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a href="<?= $ruta ?? '' ?>perfil" class="btn btn-dark py-2 fw-bold text-uppercase" style="letter-spacing: 0.5px;">Ver Mis Pedidos</a>
+                            <a href="<?= $ruta ?? '' ?>productos/catalogo" class="btn btn-outline-secondary py-2 fw-semibold">Volver al Catálogo</a>
+                        </div>
                     </div>
                 </div>
             </div>

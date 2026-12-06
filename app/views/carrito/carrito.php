@@ -107,7 +107,16 @@
                                 </div>
                             </td>
                             <td class="fw-bold">$<?= number_format($item['precio'] * $item['cantidad'], 2, ',', '.'); ?></td>
-                            <td>
+                            <td class="text-nowrap">
+                                <button type="button"
+                                        class="btn btn-primary btn-sm me-1 btn-editar-carrito"
+                                        data-clave="<?= htmlspecialchars($id) ?>"
+                                        data-nombre="<?= htmlspecialchars($item['nombre'] ?? 'Producto #' . $id) ?>"
+                                        data-talle="<?= htmlspecialchars($item['talle'] ?? '') ?>"
+                                        data-color="<?= htmlspecialchars($item['color'] ?? '') ?>"
+                                        data-cantidad="<?= (int)$item['cantidad'] ?>">
+                                    Editar
+                                </button>
                                 <button type="button" onclick="eliminar_de_lista('<?= htmlspecialchars($id) ?>')" class="btn btn-danger btn-sm">Eliminar</button>
                             </td>
                         </tr>
@@ -125,6 +134,59 @@
         </div>
     <?php endif; ?>
 </div>
+
+    <!-- Modal para editar talle, color y cantidad de un ítem del carrito -->
+    <div class="modal fade" id="modalEditarItemCarrito" tabindex="-1" aria-labelledby="modalEditarItemCarritoLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold" id="modalEditarItemCarritoLabel">Editar Prenda del Pedido</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="avisoEditarCarrito" class="alert alert-warning py-2 small d-none"></div>
+
+                    <input type="hidden" id="editClaveOriginal" value="">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted mb-1">Producto</label>
+                        <p class="fw-bold fs-5 mb-0" id="editProductoNombre"></p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editTalle" class="form-label fw-bold small">Talle *</label>
+                        <select id="editTalle" class="form-select">
+                            <option value="">Seleccionar talle...</option>
+                            <option value="S">S</option>
+                            <option value="M">M</option>
+                            <option value="L">L</option>
+                            <option value="XL">XL</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editColor" class="form-label fw-bold small">Color *</label>
+                        <select id="editColor" class="form-select">
+                            <option value="">Seleccionar color...</option>
+                            <option value="Negro">Negro</option>
+                            <option value="Blanco">Blanco</option>
+                            <option value="Marrón">Marrón</option>
+                            <option value="Gris">Gris</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="editCantidad" class="form-label fw-bold small">Cantidad *</label>
+                        <input type="number" id="editCantidad" class="form-control" min="1" value="1">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-dark fw-semibold" id="btnGuardarEdicionCarrito" onclick="guardar_edicion_carrito()">Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
