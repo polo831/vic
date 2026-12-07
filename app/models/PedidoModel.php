@@ -150,8 +150,9 @@ class PedidoModel extends Model
 
             $totalReal = 0;
             $itemsValidados = [];
+            $cantidadesAcumuladas = [];
 
-            // 1. Verificar existencia, precio real y stock disponible de cada ítem
+            // 1. Verificar existencia, precio real y stock disponible de cada ítem (acumulando variantes del mismo producto)
             foreach ($carrito as $item) {
                 $idProducto = (int) ($item['id'] ?? 0);
                 $cantidad   = (int) ($item['cantidad'] ?? 0);
@@ -171,7 +172,8 @@ class PedidoModel extends Model
                     throw new Exception("El producto ID #{$idProducto} ya no existe.");
                 }
 
-                if ((int)$prod->stock_actual < $cantidad) {
+                $cantidadesAcumuladas[$idProducto] = ($cantidadesAcumuladas[$idProducto] ?? 0) + $cantidad;
+                if ((int)$prod->stock_actual < $cantidadesAcumuladas[$idProducto]) {
                     throw new Exception("Stock insuficiente para '{$prod->nombre_prenda}'. Disponible: {$prod->stock_actual}.");
                 }
 

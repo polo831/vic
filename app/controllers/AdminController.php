@@ -184,17 +184,47 @@ class AdminController extends Controller
     public function actionGuardarUsuario()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $id = !empty($_POST['id']) ? (int)$_POST['id'] : null;
+            $id        = !empty($_POST['id']) ? (int)$_POST['id'] : null;
+            $nombre    = trim($_POST['nombre'] ?? '');
+            $email     = trim($_POST['email'] ?? '');
+            $password  = $_POST['password'] ?? '';
+            $direccion = trim($_POST['direccion'] ?? '');
+            $telefono  = trim($_POST['telefono'] ?? '');
+            $rol       = $_POST['rol'] ?? 0;
+
+            if ($nombre === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $_SESSION['admin_mensaje'] = ['tipo' => 'danger', 'texto' => 'Ingresá un nombre y un correo electrónico válido.'];
+                header("Location: " . self::$path . "admin/usuarios");
+                exit();
+            }
+
+            if ($id === null && $password === '') {
+                $_SESSION['admin_mensaje'] = ['tipo' => 'danger', 'texto' => 'La contraseña es obligatoria al crear un usuario nuevo.'];
+                header("Location: " . self::$path . "admin/usuarios");
+                exit();
+            }
+
+            $existente = UserModel::findEmail($email);
+            if ($existente && ($id === null || (int)$existente->id !== (int)$id)) {
+                $_SESSION['admin_mensaje'] = ['tipo' => 'danger', 'texto' => "El correo '{$email}' ya está registrado en otra cuenta."];
+                header("Location: " . self::$path . "admin/usuarios");
+                exit();
+            }
+
             $datosUsuario = [
-                'nombre'    => trim($_POST['nombre'] ?? ''),
-                'email'     => trim($_POST['email'] ?? ''),
-                'password'  => $_POST['password'] ?? '',
-                'direccion' => trim($_POST['direccion'] ?? ''),
-                'telefono'  => trim($_POST['telefono'] ?? ''),
-                'rol'       => $_POST['rol'] ?? 0
+                'nombre'    => $nombre,
+                'email'     => $email,
+                'password'  => $password,
+                'direccion' => $direccion,
+                'telefono'  => $telefono,
+                'rol'       => $rol
             ];
 
             UserModel::guardarUsuarioAdmin($datosUsuario, $id);
+            $_SESSION['admin_mensaje'] = [
+                'tipo'  => 'success',
+                'texto' => $id ? 'Usuario actualizado correctamente.' : 'Usuario creado correctamente.'
+            ];
         }
 
         header("Location: " . self::$path . "admin/usuarios");
@@ -204,8 +234,17 @@ class AdminController extends Controller
     public function actionEliminarUsuario()
     {
         $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-        if ($id > 0) {
-            UserModel::eliminarUsuario($id);
+        $idSesion = (int)($_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? 0);
+
+        if ($id > 0 && $id === $idSesion) {
+            $_SESSION['admin_mensaje'] = ['tipo' => 'danger', 'texto' => 'No podés eliminar tu propia cuenta mientras tenés la sesión activa.'];
+        } elseif ($id > 0) {
+            $eliminado = UserModel::eliminarUsuario($id);
+            if ($eliminado) {
+                $_SESSION['admin_mensaje'] = ['tipo' => 'success', 'texto' => 'Usuario eliminado correctamente.'];
+            } else {
+                $_SESSION['admin_mensaje'] = ['tipo' => 'danger', 'texto' => 'No se puede eliminar este usuario porque tiene pedidos históricos asociados.'];
+            }
         }
 
         header("Location: " . self::$path . "admin/usuarios");

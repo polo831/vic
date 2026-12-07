@@ -75,20 +75,16 @@ class ProductosController extends Controller
     }
 
     /* recibo el id del producto mediante el parámetro */
-    public function actiondetalle($id_producto)
+    public function actiondetalle($id_producto = 0)
     {
         SessionController::onlyUsers();
+        static::path();
         /* sirve para no usar tantos ../ */
         $ruta = self::$path;
 
-        $producto = ProductoModel::obtenerPorId($id_producto);
+        $id_producto = (int)$id_producto;
+        $producto = $id_producto > 0 ? ProductoModel::obtenerConStockPorId($id_producto) : null;
 
-        /*if (empty($producto)) {
-            $ruta = self::$path.'home';
-            header("Location: $ruta");
-        }*/
-
-        static::path();
         $nombre_de_archivoDeVista = 'detalle';
         $parametros_de_vista = [
             "head" => SiteController::head(),

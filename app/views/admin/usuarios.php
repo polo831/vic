@@ -227,6 +227,24 @@
 
                 <hr>
 
+                <?php if (isset($_SESSION['admin_mensaje'])): ?>
+                    <?php
+                        $tipoMsg = $_SESSION['admin_mensaje']['tipo'] ?? 'success';
+                        $textoMsg = $_SESSION['admin_mensaje']['texto'] ?? '';
+                        if ($tipoMsg === 'success') {
+                            $bgColor = '#d1e7dd'; $textColor = '#0f5132'; $borderColor = '#badbcc';
+                        } elseif ($tipoMsg === 'danger') {
+                            $bgColor = '#f8d7da'; $textColor = '#842029'; $borderColor = '#f5c2c7';
+                        } else {
+                            $bgColor = '#fff3cd'; $textColor = '#664d03'; $borderColor = '#ffecb5';
+                        }
+                        unset($_SESSION['admin_mensaje']);
+                    ?>
+                    <div style="background-color: <?= $bgColor ?>; color: <?= $textColor ?>; border: 1px solid <?= $borderColor ?>; padding: 14px 18px; border-radius: 6px; margin-bottom: 20px; font-size: 15px; font-weight: 500;">
+                        <?= htmlspecialchars($textoMsg) ?>
+                    </div>
+                <?php endif; ?>
+
                 <div class="table-responsive">
                     <table class="admin-table">
                         <thead>

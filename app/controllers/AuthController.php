@@ -152,10 +152,14 @@ public function actionLogin() {
 
     /*cerrar sesion*/
     public function actionLogout(){
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
         session_destroy();
         static::path();
-        $ruta = self::$path.'auth/login/';
-        $_SESSION['SESSION']['STATUS'] = false;
+        $ruta = self::$path.'auth/login';
         header("Location: $ruta");
         exit();
     }
@@ -219,16 +223,22 @@ public function actionLogin() {
                         // Enviar el correo con PHPMailer
                         $mail = new PHPMailer(true);
                         try {
+                            $mailHost     = $_ENV['MAIL_HOST'] ?? 'smtp.gmail.com';
+                            $mailUser     = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
+                            $mailPass     = $_ENV['MAIL_PASS'] ?? 'kjrybizdawrdfjdc';
+                            $mailPort     = (int)($_ENV['MAIL_PORT'] ?? 587);
+                            $mailFromName = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
+
                             $mail->isSMTP();
-                            $mail->Host       = 'smtp.gmail.com';
+                            $mail->Host       = $mailHost;
                             $mail->SMTPAuth   = true;
-                            $mail->Username   = 'voidnova04@gmail.com';
-                            $mail->Password   = 'kjrybizdawrdfjdc';
+                            $mail->Username   = $mailUser;
+                            $mail->Password   = $mailPass;
                             $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                            $mail->Port       = 587;
+                            $mail->Port       = $mailPort;
                             $mail->CharSet    = 'UTF-8';
 
-                            $mail->setFrom('voidnova04@gmail.com', 'Nova Void Store');
+                            $mail->setFrom($mailUser, $mailFromName);
                             $mail->addAddress($email);
 
                             $mail->isHTML(true);
@@ -299,17 +309,23 @@ public function actionLogin() {
 
                             // Enviar confirmación por correo
                             try {
+                                $mailHost     = $_ENV['MAIL_HOST'] ?? 'smtp.gmail.com';
+                                $mailUser     = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
+                                $mailPass     = $_ENV['MAIL_PASS'] ?? 'kjrybizdawrdfjdc';
+                                $mailPort     = (int)($_ENV['MAIL_PORT'] ?? 587);
+                                $mailFromName = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
+
                                 $mail = new PHPMailer(true);
                                 $mail->isSMTP();
-                                $mail->Host       = 'smtp.gmail.com';
+                                $mail->Host       = $mailHost;
                                 $mail->SMTPAuth   = true;
-                                $mail->Username   = 'voidnova04@gmail.com';
-                                $mail->Password   = 'kjrybizdawrdfjdc';
+                                $mail->Username   = $mailUser;
+                                $mail->Password   = $mailPass;
                                 $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                                $mail->Port       = 587;
+                                $mail->Port       = $mailPort;
                                 $mail->CharSet    = 'UTF-8';
 
-                                $mail->setFrom('voidnova04@gmail.com', 'Nova Void Store');
+                                $mail->setFrom($mailUser, $mailFromName);
                                 $mail->addAddress($email);
 
                                 $mail->isHTML(true);

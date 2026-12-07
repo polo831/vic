@@ -21,6 +21,7 @@ class HomeController extends Controller
     public function actionIndex($var = null)
     {
         SessionController::onlyUsers();
+        static::path();
         /*sirve para no usar tantos ../ */
         $ruta = self::$path;
 
@@ -40,7 +41,6 @@ class HomeController extends Controller
             $productos = ProductoModel::obtenerTodos();
         }
 
-        static::path();
         $nombre_de_archivoDeVista = 'home';
        $parametros_de_vista = [
             "head" => SiteController::head(),

@@ -59,7 +59,7 @@ class UserController extends Controller
 	}
 
 	/*Validar de campo E-mail, Email valído, comprobar email duplicado y comprobar existencia en db*/
-	public static function checkEmail($email, bool $verifyDuplicate = null, bool $verifyExistDB = null)
+	public static function checkEmail($email, ?bool $verifyDuplicate = null, ?bool $verifyExistDB = null)
 	{
 		if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
 			$result = true; // email valido
@@ -85,7 +85,7 @@ class UserController extends Controller
 		return $result;
 	}
 
-	public static function checkEmailModificar($email, $userId, bool $verifyDuplicate = null, bool $verifyExistDB = null)
+	public static function checkEmailModificar($email, $userId, ?bool $verifyDuplicate = null, ?bool $verifyExistDB = null)
 	{
 	    if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
 	        $result = true; // email válido
@@ -116,7 +116,7 @@ class UserController extends Controller
 
 
 	/*Comprobar campo vacio, personalizacion de mensaje de salida, minimo de caracteres y maximo de caracteres opcional*/
-	public static function checkEmpty($dato, string $campoName, int $minlength = null, int $maxlength = null)
+	public static function checkEmpty($dato, string $campoName, ?int $minlength = null, ?int $maxlength = null)
 	{
 
 	    if (empty(trim($dato))) {
@@ -144,7 +144,7 @@ class UserController extends Controller
 
 
 	/*Comprobar campo vacio, personalizacion de mensaje de salida, minimo de caracteres y maximo de caracteres opcional, si opcional es TRUE puede quedar vacio*/
-	public static function checkEmptyOpcional($dato, string $campoName, int $minlength = null, int $maxlength = null)
+	public static function checkEmptyOpcional($dato, string $campoName, ?int $minlength = null, ?int $maxlength = null)
 	{
 		if (empty(trim($dato))) {
 			$result = true; // campo vacio no obligatorio
@@ -169,7 +169,7 @@ class UserController extends Controller
 	}
 
 	/*Comprobnar campo numerico,  personalizacion de mensaje de salida, chequeo de número minimo y maximo*/
-	public static function checkNumber($number, string $campoName, int $min = null, float $max = null)
+	public static function checkNumber($number, string $campoName, ?int $min = null, ?float $max = null)
 	{
 		if (is_numeric($number)) {
 			if (isset($min) && isset($max)) {
@@ -188,7 +188,7 @@ class UserController extends Controller
 	}
 
 	/*Comprobnar campo numerico,  personalizacion de mensaje de salida, chequeo de número minimo y maximo*/
-	public static function checkNumberOpcional($number, string $campoName, int $min = null, float $max = null)
+	public static function checkNumberOpcional($number, string $campoName, ?int $min = null, ?float $max = null)
 	{
 		if (empty(trim($number))) {
 			$result = true;  // campo vacio no obligatorio
@@ -211,7 +211,7 @@ class UserController extends Controller
 	}
 
 	/*Comprobnar campo numerico,  personalizacion de mensaje de salida, chequeo de número minimo y maximo, Chequeo de numero sin puntos ni guiones*/
-	public static function checkOnlyNumero($dni, string $campoName, int $min = null, float $max = null)
+	public static function checkOnlyNumero($dni, string $campoName, ?int $min = null, ?float $max = null)
 	{
 		if (is_numeric($dni)) {
 			if (isset($min) && isset($max)) {

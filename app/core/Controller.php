@@ -32,24 +32,30 @@ class Controller
 	}
 
 	public function action404(){
-		echo "Error 404 - Página no encontrada - CONTROLLER";
+		http_response_code(404);
 		static::path();
 		$ruta = self::$path;
-		header('Location:'.$ruta.'404');
+		echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>404 - Página no encontrada</title></head>'
+			. '<body style="font-family: Arial, sans-serif; text-align: center; padding: 60px; background: #f8f9fa; color: #212529;">'
+			. '<h1 style="font-size: 48px; margin-bottom: 10px;">404</h1>'
+			. '<p style="font-size: 18px; color: #6c757d;">La página solicitada no existe o no está disponible.</p>'
+			. '<a href="' . htmlspecialchars($ruta) . 'home" style="display:inline-block;margin-top:16px;padding:10px 22px;background:#212529;color:#fff;text-decoration:none;border-radius:6px;">Volver al inicio</a>'
+			. '</body></html>';
 	}
 	
 	public static function path(){
 		if (isset($_GET['url'])) {
-			$url = explode('/', $_GET['url']);
-			if (count($url)> 1) {
-				$dirFiles ='';
-				for ($i=1; $i < count($url); $i++) { 
+			$urlLimpia = rtrim($_GET['url'], '/');
+			$url = $urlLimpia !== '' ? explode('/', $urlLimpia) : [];
+			if (count($url) > 1) {
+				$dirFiles = '';
+				for ($i = 1; $i < count($url); $i++) { 
 					$dirFiles .= '../';
 				}
-			}else{
+			} else {
 				$dirFiles = '';
 			} 
-		}else{
+		} else {
 			$dirFiles = '';
 		}
 		self::$path = $dirFiles;

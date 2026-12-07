@@ -65,7 +65,15 @@
                 <div class="col-md-6 ps-md-5">
                     <span class="badge bg-secondary mb-2">Prenda Exclusiva</span>
                     <h1 class="fw-bold mb-3"><?= htmlspecialchars($producto->nombre_prenda) ?></h1>
-                    <h3 class="text-dark fw-bold mb-4">$<?= number_format($producto->precio ?? 0, 2, ',', '.') ?></h3>
+                    <h3 class="text-dark fw-bold mb-2">$<?= number_format($producto->precio ?? 0, 2, ',', '.') ?></h3>
+                    <?php $stockProd = (int)($producto->stock ?? 0); ?>
+                    <p class="small mb-4">
+                        <?php if ($stockProd > 0): ?>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Stock disponible: <?= $stockProd ?> unid.</span>
+                        <?php else: ?>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Sin stock disponible</span>
+                        <?php endif; ?>
+                    </p>
 
                     <!-- Avisos de Validación y Éxito -->
                     <div id="avisoGeneral" class="alert alert-warning py-2 small d-none mb-3">
@@ -117,8 +125,9 @@
                             data-producto="<?= $producto->id_producto ?>"
                             data-talle=""
                             data-color=""
+                            <?= $stockProd <= 0 ? 'disabled' : '' ?>
                             class="btn btn-negro btn-lg w-100 py-3 shadow-sm mb-2">
-                        Agregar al Carrito
+                        <?= $stockProd <= 0 ? 'Sin Stock Disponible' : 'Agregar al Carrito' ?>
                     </button>
 
                 </div>

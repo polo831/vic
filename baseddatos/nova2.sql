@@ -42,6 +42,8 @@ CREATE TABLE `detalle_producto` (
   `id` int(11) NOT NULL,
   `pedido_id` int(11) NOT NULL,
   `producto_id` int(11) NOT NULL,
+  `talle` varchar(20) DEFAULT NULL,
+  `color` varchar(50) DEFAULT NULL,
   `cantidad` int(11) NOT NULL,
   `subtotal` decimal(10,2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
@@ -56,6 +58,14 @@ CREATE TABLE `medios_pago` (
   `id` int(11) NOT NULL,
   `nombre` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Volcado de datos para la tabla `medios_pago`
+--
+
+INSERT INTO `medios_pago` (`id`, `nombre`) VALUES
+(1, 'Efectivo (Contra entrega / En local)'),
+(2, 'Transferencia Bancaria');
 
 -- --------------------------------------------------------
 
@@ -198,7 +208,7 @@ ALTER TABLE `detalle_producto`
 -- AUTO_INCREMENT de la tabla `medios_pago`
 --
 ALTER TABLE `medios_pago`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
