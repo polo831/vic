@@ -13,9 +13,16 @@ class AdminController extends Controller
 {
     public function __construct()
     {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
         self::$sessionStatus = SessionController::sessionVerificacion();
         SessionController::onlyAdmins();
         static::path();
+    }
+
+    public function actionIndex()
+    {
+        $this->actionPanel();
     }
 
     private function renderAdmin($vista, $datos = [])

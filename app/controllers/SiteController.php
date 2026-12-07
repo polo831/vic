@@ -135,11 +135,16 @@ class SiteController extends Controller
 	            </div>';
 	    }
 
+	    $adminBadge = ($isLogged && ($rolUsuario === 'admin' || $rolUsuario == 1))
+	        ? '<a href="' . static::$path . 'admin/panel" class="btn btn-light btn-sm fw-bold px-2 py-1" style="font-size: 11.5px; color: #3d382c;">Panel Admin</a>'
+	        : '';
+
 	    // Array de reemplazo para strtr manteniendo tu estructura original
 	    $arr = array(
 	        "#PATH#"                => static::$path,
 	        "#AUTH_SECTION#"        => $authSection,
 	        "#AUTH_DRAWER_SECTION#" => $drawerAuth,
+	        "#ADMIN_BADGE#"         => $adminBadge,
 	        "#CATEGORIAS_SUBMENU#"  => $categoriasSubmenu,
 	        "#CART_COUNT#"          => (string)$cartCount,
 	        "#USER_NAME#"           => $nombreUsuario
