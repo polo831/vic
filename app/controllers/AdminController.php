@@ -20,7 +20,7 @@ class AdminController extends Controller
         static::path();
     }
 
-    public function actionIndex()
+    public function actionIndex($var = null)
     {
         $this->actionPanel();
     }
