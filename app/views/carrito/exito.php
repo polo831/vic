@@ -25,7 +25,7 @@
                             Tu pedido quedó registrado en estado <strong>Pendiente</strong>. Pronto nos pondremos en contacto contigo para coordinar la entrega o el retiro en el local (Necochea 2024) y los detalles de pago.
                         </p>
                         <div class="alert alert-light border small text-start mb-4">
-                            Si necesitás modificar o cancelar tu compra, podés hacerlo directamente desde <a href="<?= $ruta ?? '' ?>perfil" class="fw-semibold text-dark">Mi Perfil</a> mientras el pedido siga <strong>Pendiente</strong>. Una vez en preparación, escribinos a <strong>novavoid@gmail.com</strong> o por Instagram <strong>@novavoid</strong>.
+                            Si necesitás modificar o cancelar tu compra, podés hacerlo directamente desde <a href="<?= $ruta ?? '' ?>perfil" class="fw-semibold text-dark">Mi Perfil</a> mientras el pedido siga <strong>Pendiente</strong>. Una vez en preparación, escribinos a <strong>voidnova04@gmail.com</strong> o por Instagram <strong>@novavoid</strong>.
                         </div>
                         <div class="d-grid gap-2">
                             <a href="<?= $ruta ?? '' ?>perfil" class="btn btn-dark py-2 fw-bold text-uppercase" style="letter-spacing: 0.5px;">Ver Mis Pedidos</a>

@@ -310,7 +310,7 @@
         </div>
 
         <!-- Preguntas Frecuentes Acordeón -->
-        <div class="mb-5">
+        <div class="mb-5" id="preguntas">
             <h3 class="section-title text-center">Preguntas Frecuentes sobre Cambios</h3>
             <div class="accordion shadow-sm rounded-3 overflow-hidden mt-4" id="accordionFaqCambios">
                 

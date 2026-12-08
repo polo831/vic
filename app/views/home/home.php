@@ -116,7 +116,7 @@
                         </div>
                         <h5 class="fw-bold text-uppercase mb-2" style="font-size: 1.05rem;">Correo</h5>
                         <p class="mb-0">
-                            <a href="mailto:novavoid@gmail.com" class="text-decoration-none fw-semibold" style="color: #514e3d;">novavoid@gmail.com</a>
+                            <a href="mailto:voidnova04@gmail.com" class="text-decoration-none fw-semibold" style="color: #514e3d;">voidnova04@gmail.com</a>
                         </p>
                     </div>
                 </div>

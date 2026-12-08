@@ -585,7 +585,7 @@ class FacturaService
                                 <tbody>{$filasProductos}</tbody>
                             </table>
                             <p style='font-size: 13px; color: #6b7280; margin-top: 20px; margin-bottom: 0;'>
-                                Ante cualquier consulta podés responder a este correo o escribirnos a novavoid@gmail.com.
+                                Ante cualquier consulta podés responder a este correo o escribirnos a voidnova04@gmail.com.
                             </p>
                         </div>
                     </div>

@@ -351,7 +351,7 @@
                 <a class="drawer-link" href="#PATH#home/cambios">Cambios & Devoluciones</a>
             </li>
             <li class="drawer-menu-item">
-                <a class="drawer-link" href="#PATH#home#preguntas">Preguntas Frecuentes</a>
+                <a class="drawer-link" href="#PATH#home/cambios#preguntas">Preguntas Frecuentes</a>
             </li>
            
             <li class="drawer-menu-item">

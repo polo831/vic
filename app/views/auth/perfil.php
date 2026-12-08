@@ -270,7 +270,7 @@
                                                             <span class="fw-semibold text-dark d-block">Pedido <?= htmlspecialchars($ped->estado) ?></span>
                                                             <span class="text-muted">Como tu compra ya está en curso, si necesitás cancelarla o modificarla comunicate con el local indicando el <strong>#<?= (int)$ped->id ?></strong> (Necochea 2024 o @novavoid).</span>
                                                         </div>
-                                                        <a href="mailto:novavoid@gmail.com?subject=<?= rawurlencode('Consulta / Cancelación Pedido #' . $ped->id) ?>"
+                                                        <a href="mailto:voidnova04@gmail.com?subject=<?= rawurlencode('Consulta / Cancelación Pedido #' . $ped->id) ?>"
                                                            class="btn btn-sm btn-outline-dark fw-semibold">
                                                             Contactar por Email
                                                         </a>
@@ -285,7 +285,7 @@
                                                 <?php elseif ($estado === 'cancelado'): ?>
                                                     <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-white rounded border border-danger border-opacity-25 small flex-wrap gap-2">
                                                         <span class="text-danger fw-semibold">✕ Pedido cancelado — El stock fue liberado.</span>
-                                                        <a href="mailto:novavoid@gmail.com?subject=<?= rawurlencode('Consulta Pedido Cancelado #' . $ped->id) ?>"
+                                                        <a href="mailto:voidnova04@gmail.com?subject=<?= rawurlencode('Consulta Pedido Cancelado #' . $ped->id) ?>"
                                                            class="btn btn-sm btn-outline-secondary fw-semibold">
                                                             Consultar a la tienda
                                                         </a>
@@ -583,7 +583,7 @@
 
                 if (esTransferencia) {
                     avisoPago.className = 'alert alert-warning small mb-3';
-                    avisoPago.appendChild(document.createTextNode('Si ya realizaste la transferencia, enviaremos un aviso a la tienda y podés responder el correo de cancelación (o escribir a novavoid@gmail.com) para coordinar el reintegro.'));
+                    avisoPago.appendChild(document.createTextNode('Si ya realizaste la transferencia, enviaremos un aviso a la tienda y podés responder el correo de cancelación (o escribir a voidnova04@gmail.com) para coordinar el reintegro.'));
                 } else {
                     avisoPago.className = 'alert alert-light border small mb-3';
                     avisoPago.appendChild(document.createTextNode('No se registran cargos pendientes; se notificará por correo la anulación de la reserva.'));
