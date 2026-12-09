@@ -287,7 +287,7 @@ class FacturaService
             ]
         ];
 
-        $fromEmail = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
+        $fromEmail = $_ENV['MAIL_FROM_EMAIL'] ?? ($_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com');
         $fromName  = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
         $mail->setFrom($fromEmail, $fromName);
 
@@ -513,7 +513,7 @@ class FacturaService
         }
 
         $emailCliente    = trim($pedido->cliente_email ?? '');
-        $emailTienda     = trim($_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com');
+        $emailTienda     = trim($_ENV['MAIL_FROM_EMAIL'] ?? ($_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com'));
         $clienteNombre   = htmlspecialchars($pedido->cliente_nombre ?? 'Cliente');
         $clienteTel      = htmlspecialchars($pedido->cliente_telefono ?? 'No informado');
         $direccion       = htmlspecialchars($pedido->cliente_direccion ?? ($pedido->direccion ?? 'Retiro en sucursal'));

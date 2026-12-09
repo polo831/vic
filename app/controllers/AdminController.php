@@ -15,8 +15,17 @@ class AdminController extends Controller
     {
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');
-        self::$sessionStatus = SessionController::sessionVerificacion();
-        SessionController::onlyAdmins();
+
+        $url = isset($_GET['url']) ? explode('/', trim($_GET['url'], '/')) : [];
+        $accion = strtolower($url[1] ?? 'index');
+
+        if (!in_array($accion, ['login', 'logout'], true)) {
+            SessionController::onlyAdmins();
+            self::$sessionStatus = 'Online';
+        } else {
+            self::$sessionStatus = SessionController::adminVerificacion();
+        }
+
         static::path();
     }
 
@@ -241,7 +250,7 @@ class AdminController extends Controller
     public function actionEliminarUsuario()
     {
         $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-        $idSesion = (int)($_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? 0);
+        $idSesion = (int)($_SESSION['ADMIN']['id'] ?? $_SESSION['ADMIN']['id_usuario'] ?? 0);
 
         if ($id > 0 && $id === $idSesion) {
             $_SESSION['admin_mensaje'] = ['tipo' => 'danger', 'texto' => 'No podés eliminar tu propia cuenta mientras tenés la sesión activa.'];
@@ -476,7 +485,89 @@ class AdminController extends Controller
 
     public function actionLogin()
     {
-        header("Location: " . self::$path . "auth/login");
+        if (SessionController::adminVerificacion() === 'Online') {
+            header("Location: " . self::$path . "admin/panel");
+            exit();
+        }
+
+        $error = null;
+        $emailIngresado = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $emailIngresado = trim($_POST['email'] ?? '');
+            $password = trim($_POST['password'] ?? '');
+
+            if ($emailIngresado !== '' && $password !== '') {
+                $admin = UserModel::loginAdmin($emailIngresado, $password);
+                if ($admin && SessionController::setAdminSessionData($admin)) {
+                    header("Location: " . self::$path . "admin/panel");
+                    exit();
+                } else {
+                    $error = "Correo o contraseña incorrectos, o la cuenta no tiene permisos de administrador.";
+                }
+            } else {
+                $error = "Por favor completá todos los campos.";
+            }
+        }
+
+        Response::render($this->viewDir(__NAMESPACE__), 'loguin', [
+            "error" => $error,
+            "email" => $emailIngresado,
+            "ruta"  => self::$path
+        ]);
+    }
+
+    public function actionLogout()
+    {
+        unset($_SESSION['ADMIN'], $_SESSION['admin_mensaje']);
+        $_SESSION['ADMIN_STATUS'] = false;
+
+        header("Location: " . self::$path . "admin/login");
         exit();
+    }
+
+    /* ================= VISTA PREVIA TIENDA (SOLO LECTURA) ================= */
+
+    public function actionTienda()
+    {
+        $categoriaId = $_GET['categoria'] ?? null;
+        $buscar = trim($_GET['buscar'] ?? '');
+
+        $categorias = CategoriaModel::obtenerTodasCategorias();
+        $todosLosProductos = ProductoModel::obtenerTodos();
+        $productos = [];
+
+        if (!empty($todosLosProductos)) {
+            foreach ($todosLosProductos as $prod) {
+                $catProd = $prod->id_categoria ?? $prod->categoria_id ?? null;
+                $nombreProd = $prod->nombre_prenda ?? '';
+
+                if ($categoriaId && $catProd != $categoriaId) {
+                    continue;
+                }
+                if ($buscar !== '' && stripos($nombreProd, $buscar) === false) {
+                    continue;
+                }
+                $productos[] = $prod;
+            }
+        }
+
+        Response::render($this->viewDir(__NAMESPACE__), 'tienda', [
+            "productos"  => $productos,
+            "categorias" => $categorias,
+            "buscar"     => $buscar,
+            "ruta"       => self::$path
+        ]);
+    }
+
+    public function actionTiendaDetalle($id_producto = 0)
+    {
+        $id_producto = (int)$id_producto;
+        $producto = $id_producto > 0 ? ProductoModel::obtenerConStockPorId($id_producto) : null;
+
+        Response::render($this->viewDir(__NAMESPACE__), 'tienda_detalle', [
+            "producto" => $producto,
+            "ruta"     => self::$path
+        ]);
     }
 }

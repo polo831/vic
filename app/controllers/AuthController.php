@@ -17,18 +17,10 @@ class AuthController extends Controller
         self::$sessionStatus = SessionController::sessionVerificacion();
     }
 public function actionLogin() {
-        /* 1. Si ya tiene sesión iniciada, redirigir según su rol */
+        /* 1. Si ya tiene sesión de cliente iniciada, redirigir a la tienda */
         if (self::$sessionStatus === "Online") {
             static::path();
-            // Verifica cómo guarda el rol tu SessionController (ej. $_SESSION['USER']['rol'] o $_SESSION['rol'])
-            $rolSesion = $_SESSION['USER']['rol'] ?? $_SESSION['rol'] ?? null;
-            
-            if ($rolSesion == 1 || $rolSesion === 'admin') {
-                $ruta = self::$path . 'admin/panel';
-            } else {
-                $ruta = self::$path . 'home';
-            }
-            header("Location: $ruta");
+            header("Location: " . self::$path . "home");
             exit();
         }
 
@@ -47,20 +39,18 @@ public function actionLogin() {
             if (!empty($email) && !empty($password)) {
                 $usuario = UserModel::login($email, $password);
                 if ($usuario) {
-                    $logueo = SessionController::setSessionData($email);
+                    static::path();
 
-                    if ($logueo === true) {
-                        static::path();
-
-                        // 2. Apuntar exactamente a 'admin/panel'
-                        if (isset($usuario->rol) && ($usuario->rol == 1 || $usuario->rol === 'admin')) {
-                            $ruta = self::$path . 'admin/panel';
-                        } else {
-                            $ruta = self::$path . 'home';
+                    if (isset($usuario->rol) && ($usuario->rol == 1 || $usuario->rol === 'admin')) {
+                        if (SessionController::setAdminSessionData($usuario) === true) {
+                            header("Location: " . self::$path . "admin/panel");
+                            exit();
                         }
-
-                        header("Location: $ruta");
-                        exit();
+                    } else {
+                        if (SessionController::setSessionData($email) === true) {
+                            header("Location: " . self::$path . "home");
+                            exit();
+                        }
                     }
                 } else {
                     $error = "Correo electrónico o contraseña incorrectos.";
@@ -150,14 +140,18 @@ public function actionLogin() {
         Response::render($this->viewDir(__NAMESPACE__), $nombre_de_archivoDeVista, $parametros_de_vista);
     }
 
-    /*cerrar sesion*/
+    /*cerrar sesion de cliente sin cerrar una posible sesion admin activa*/
     public function actionLogout(){
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
-        }
-        session_destroy();
+        unset(
+            $_SESSION['USER'],
+            $_SESSION['carrito'],
+            $_SESSION['recuperar_codigo'],
+            $_SESSION['perfil_exito'],
+            $_SESSION['perfil_error'],
+            $_SESSION['error_checkout']
+        );
+        $_SESSION['SESSION']['STATUS'] = false;
+
         static::path();
         $ruta = self::$path.'auth/login';
         header("Location: $ruta");
@@ -227,6 +221,7 @@ public function actionLogin() {
                             $mailUser     = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
                             $mailPass     = $_ENV['MAIL_PASS'] ?? 'kjrybizdawrdfjdc';
                             $mailPort     = (int)($_ENV['MAIL_PORT'] ?? 587);
+                            $mailFromEmail = $_ENV['MAIL_FROM_EMAIL'] ?? $mailUser;
                             $mailFromName = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
 
                             $mail->isSMTP();
@@ -238,7 +233,7 @@ public function actionLogin() {
                             $mail->Port       = $mailPort;
                             $mail->CharSet    = 'UTF-8';
 
-                            $mail->setFrom($mailUser, $mailFromName);
+                            $mail->setFrom($mailFromEmail, $mailFromName);
                             $mail->addAddress($email);
 
                             $mail->isHTML(true);
@@ -313,6 +308,7 @@ public function actionLogin() {
                                 $mailUser     = $_ENV['MAIL_USER'] ?? 'voidnova04@gmail.com';
                                 $mailPass     = $_ENV['MAIL_PASS'] ?? 'kjrybizdawrdfjdc';
                                 $mailPort     = (int)($_ENV['MAIL_PORT'] ?? 587);
+                                $mailFromEmail = $_ENV['MAIL_FROM_EMAIL'] ?? $mailUser;
                                 $mailFromName = $_ENV['MAIL_FROM_NAME'] ?? 'Nova Void Store';
 
                                 $mail = new PHPMailer(true);
@@ -325,7 +321,7 @@ public function actionLogin() {
                                 $mail->Port       = $mailPort;
                                 $mail->CharSet    = 'UTF-8';
 
-                                $mail->setFrom($mailUser, $mailFromName);
+                                $mail->setFrom($mailFromEmail, $mailFromName);
                                 $mail->addAddress($email);
 
                                 $mail->isHTML(true);

@@ -206,7 +206,8 @@
                 <li><a href="<?= $ruta ?>admin/productos">Gestionar Productos</a></li>
                 <li><a href="<?= $ruta ?>admin/usuarios" class="active">Gestionar Usuarios</a></li>
                 <li><a href="<?= $ruta ?>admin/pedidos">Detalle Pedidos</a></li>
-                <li><a href="<?= $ruta ?>auth/logout">Cerrar Sesión</a></li>
+                <li><a href="<?= $ruta ?>admin/tienda">Ver Tienda</a></li>
+                <li><a href="<?= $ruta ?>admin/logout">Cerrar Sesión</a></li>
             </ul>
         </nav>
 

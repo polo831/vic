@@ -26,11 +26,11 @@
                             </div>
                         <?php endif; ?>
                         
-                        <form action="" method="POST">
+                        <form action="<?= $ruta ?? '' ?>admin/login" method="POST">
                             <!-- Campo de Correo -->
                             <div class="mb-3">
                                 <label for="email" class="form-label">Correo Electrónico</label>
-                                <input type="email" class="form-control" id="email" name="email" required placeholder="admin@correo.com">
+                                <input type="email" class="form-control" id="email" name="email" value="<?= htmlspecialchars($email ?? '') ?>" required placeholder="admin@correo.com">
                             </div>
                             
                             <!-- Campo de Contraseña con el botón Ver -->
@@ -46,6 +46,9 @@
                             
                             <button type="submit" class="btn btn-dark w-100 py-2">Ingresar</button>
                         </form>
+                        <div class="text-center mt-3">
+                            <a href="<?= $ruta ?? '' ?>productos/catalogo" class="text-decoration-none text-muted small">← Ir a la tienda</a>
+                        </div>
                     </div>
                 </div>
             </div>
