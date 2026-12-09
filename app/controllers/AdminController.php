@@ -356,6 +356,14 @@ class AdminController extends Controller
 
         if ($pedido_id > 0) {
             $pedido = PedidoModel::obtenerPedidoConCliente($pedido_id);
+            if ($pedido && in_array(strtolower($pedido->estado ?? ''), ['entregado', 'cancelado'], true)) {
+                $_SESSION['admin_mensaje'] = [
+                    'tipo'  => 'warning',
+                    'texto' => "El pedido #{$pedido_id} ya figura como '" . htmlspecialchars($pedido->estado) . "' y está bloqueado para edición."
+                ];
+                header("Location: " . self::$path . "admin/detallePedido?id=" . $pedido_id);
+                exit();
+            }
             $detalles = PedidoModel::obtenerDetallesPorPedidoId($pedido_id);
         }
 
@@ -418,7 +426,11 @@ class AdminController extends Controller
                 'tipo'  => 'danger',
                 'texto' => htmlspecialchars($res['error'] ?? "No se pudo guardar la edición del pedido #{$pedido_id}.")
             ];
-            header("Location: " . self::$path . "admin/editarPedido?id=" . $pedido_id);
+            $pedidoActual = $pedido_id > 0 ? PedidoModel::obtenerPedidoConCliente($pedido_id) : null;
+            $destino = ($pedidoActual && in_array(strtolower($pedidoActual->estado ?? ''), ['entregado', 'cancelado'], true))
+                ? "admin/detallePedido?id="
+                : "admin/editarPedido?id=";
+            header("Location: " . self::$path . $destino . $pedido_id);
             exit();
         }
 

@@ -311,6 +311,10 @@ class PedidoModel extends Model
             }
 
             $estadoAnterior = $pedido->estado ?? 'Pendiente';
+            if (in_array(strtolower($estadoAnterior), ['entregado', 'cancelado'], true)) {
+                throw new Exception("El pedido #{$idPedido} ya está '{$estadoAnterior}' y no se puede modificar su estado.");
+            }
+
             $estabaCancelado = (strcasecmp($estadoAnterior, 'Cancelado') === 0);
             $seraCancelado   = (strcasecmp($nuevoEstado, 'Cancelado') === 0);
 
@@ -373,6 +377,9 @@ class PedidoModel extends Model
             }
 
             $estadoAnterior = $pedido->estado ?? 'Pendiente';
+            if (in_array(strtolower($estadoAnterior), ['entregado', 'cancelado'], true)) {
+                throw new Exception("El pedido #{$idPedido} ya está '{$estadoAnterior}' y no puede ser editado.");
+            }
 
             if ($esCliente) {
                 if ((int)$pedido->id_usuario !== (int)$idUsuarioCliente) {

@@ -184,18 +184,34 @@
         .btn-primary {
             background-color: #007bff;
             color: #ffffff;
-            padding: 7px 15px;
+            padding: 7px 12px;
             border-radius: 4px;
             font-weight: 600;
             font-size: 14px;
             text-decoration: none;
             display: inline-block;
+            width: 96px;
+            text-align: center;
             transition: background-color 0.2s;
             border: none;
         }
         .btn-primary:hover {
             background-color: #0056b3;
             color: #ffffff;
+        }
+        .btn-bloqueado {
+            background-color: #adb5bd;
+            color: #ffffff;
+            padding: 7px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 14px;
+            display: inline-block;
+            width: 96px;
+            text-align: center;
+            cursor: not-allowed;
+            user-select: none;
+            border: none;
         }
         .btn-outline {
             border: 1px solid #212529;
@@ -334,9 +350,15 @@
                                             <a href="<?=$ruta?>admin/detallePedido?id=<?= $ped->id ?>" class="btn-detalle" style="margin-right: 6px;">
                                                 Ver Detalle
                                             </a>
-                                            <a href="<?=$ruta?>admin/editarPedido?id=<?= $ped->id ?>" class="btn-primary">
-                                                Editar
-                                            </a>
+                                            <?php if (in_array(strtolower($est), ['entregado', 'cancelado'], true)): ?>
+                                                <span class="btn-bloqueado" title="Un pedido <?= htmlspecialchars(strtolower($est)) ?> no se puede editar">
+                                                    Bloqueado
+                                                </span>
+                                            <?php else: ?>
+                                                <a href="<?=$ruta?>admin/editarPedido?id=<?= $ped->id ?>" class="btn-primary">
+                                                    Editar
+                                                </a>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>

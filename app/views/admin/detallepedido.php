@@ -257,11 +257,18 @@
                         <h1><?= htmlspecialchars($datos['titulo'] ?? 'Detalle del Pedido') ?></h1>
                         <p class="card-subtitle">Información general y comprobante de la orden de compra.</p>
                     </div>
+                    <?php
+                        $estadoActual = $datos['pedido']->estado ?? '';
+                        $esCerrado = !empty($datos['pedido']) && in_array(strtolower($estadoActual), ['entregado', 'cancelado'], true);
+                        $esCancelado = (strcasecmp($estadoActual, 'Cancelado') === 0);
+                    ?>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <?php if (!empty($datos['pedido'])): ?>
-                            <a href="<?= $ruta ?>admin/editarPedido?id=<?= $datos['pedido']->id ?>" class="btn btn-primary" style="padding: 8px 16px; font-size: 14px; font-weight: 700;">
-                                ✏️ Editar Pedido
-                            </a>
+                            <?php if (!$esCerrado): ?>
+                                <a href="<?= $ruta ?>admin/editarPedido?id=<?= $datos['pedido']->id ?>" class="btn btn-primary" style="padding: 8px 16px; font-size: 14px; font-weight: 700;">
+                                    ✏️ Editar Pedido
+                                </a>
+                            <?php endif; ?>
                             <a href="<?= $ruta ?>admin/descargarFactura?id=<?= $datos['pedido']->id ?>" target="_blank" class="btn-outline" style="background: #212529; color: #ffffff; border-color: #212529;">
                                 📄 Descargar Factura (PDF)
                             </a>
@@ -307,27 +314,54 @@
 
                     <!-- Formulario de cambio de estado -->
                     <div class="estado-form-card">
-                        <form action="<?= $ruta ?>admin/actualizarEstadoPedido" method="POST" style="display: flex; align-items: flex-end; gap: 15px; flex-wrap: wrap;">
-                            <input type="hidden" name="pedido_id" value="<?= $datos['pedido']->id ?>">
-                
-                            <div>
-                                <label for="estado" style="font-weight: 700; font-size: 15.5px; display: block; margin-bottom: 8px;">Estado del Pedido:</label>
-                                <select name="estado" id="estado" class="estado-select">
-                                    <option value="Pendiente" <?= ($datos['pedido']->estado ?? '') == 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
-                                    <option value="En preparación" <?= ($datos['pedido']->estado ?? '') == 'En preparación' ? 'selected' : '' ?>>En preparación</option>
-                                    <option value="Enviado" <?= ($datos['pedido']->estado ?? '') == 'Enviado' ? 'selected' : '' ?>>Enviado</option>
-                                    <option value="Entregado" <?= ($datos['pedido']->estado ?? '') == 'Entregado' ? 'selected' : '' ?>>Entregado</option>
-                                    <option value="Cancelado" <?= ($datos['pedido']->estado ?? '') == 'Cancelado' ? 'selected' : '' ?>>Cancelado</option>
-                                </select>
+                        <?php if ($esCerrado): ?>
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                                <div>
+                                    <span style="font-weight: 700; font-size: 15.5px; display: block; margin-bottom: 6px;">Estado del Pedido:</span>
+                                    <?php if ($esCancelado): ?>
+                                        <span style="display: inline-block; background-color: #dc3545; color: #ffffff; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 14px;">
+                                            ✕ Cancelado (Bloqueado)
+                                        </span>
+                                    <?php else: ?>
+                                        <span style="display: inline-block; background-color: #198754; color: #ffffff; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 14px;">
+                                            ✓ Entregado (Bloqueado)
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                                <span style="background: #e9ecef; color: #495057; padding: 10px 16px; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                                    🔒 Edición deshabilitada
+                                </span>
                             </div>
+                            <p style="margin: 12px 0 0 0; font-size: 13.5px; color: #495057;">
+                                <?php if ($esCancelado): ?>
+                                    🔒 <em>Este pedido fue marcado como <strong>Cancelado</strong> (con su stock ya restaurado), por lo que es un ciclo cerrado y no puede editarse ni cambiar de estado.</em>
+                                <?php else: ?>
+                                    🔒 <em>Este pedido ya fue marcado como <strong>Entregado</strong> y facturado, por lo que su estado, prendas e importes quedaron bloqueados y no pueden modificarse.</em>
+                                <?php endif; ?>
+                            </p>
+                        <?php else: ?>
+                            <form action="<?= $ruta ?>admin/actualizarEstadoPedido" method="POST" style="display: flex; align-items: flex-end; gap: 15px; flex-wrap: wrap;">
+                                <input type="hidden" name="pedido_id" value="<?= $datos['pedido']->id ?>">
+                    
+                                <div>
+                                    <label for="estado" style="font-weight: 700; font-size: 15.5px; display: block; margin-bottom: 8px;">Estado del Pedido:</label>
+                                    <select name="estado" id="estado" class="estado-select">
+                                        <option value="Pendiente" <?= ($datos['pedido']->estado ?? '') == 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
+                                        <option value="En preparación" <?= ($datos['pedido']->estado ?? '') == 'En preparación' ? 'selected' : '' ?>>En preparación</option>
+                                        <option value="Enviado" <?= ($datos['pedido']->estado ?? '') == 'Enviado' ? 'selected' : '' ?>>Enviado</option>
+                                        <option value="Entregado" <?= ($datos['pedido']->estado ?? '') == 'Entregado' ? 'selected' : '' ?>>Entregado</option>
+                                        <option value="Cancelado" <?= ($datos['pedido']->estado ?? '') == 'Cancelado' ? 'selected' : '' ?>>Cancelado</option>
+                                    </select>
+                                </div>
 
-                            <button type="submit" id="btnActualizarEstado" class="btn btn-success" style="padding: 10px 22px; font-size: 15px; font-weight: 700;">
-                                ✉️ Actualizar Estado y Enviar Correo
-                            </button>
-                        </form>
-                        <p style="margin: 12px 0 0 0; font-size: 13.5px; color: #6c757d;">
-                            ℹ️ <em>Al seleccionar el estado <strong>Entregado</strong>, el sistema generará automáticamente la factura en PDF con los datos y total de la compra y se la enviará al cliente por correo electrónico (<?= htmlspecialchars($datos['pedido']->cliente_email ?? 'sin correo') ?>).</em>
-                        </p>
+                                <button type="submit" id="btnActualizarEstado" class="btn btn-success" style="padding: 10px 22px; font-size: 15px; font-weight: 700;">
+                                    ✉️ Actualizar Estado y Enviar Correo
+                                </button>
+                            </form>
+                            <p style="margin: 12px 0 0 0; font-size: 13.5px; color: #6c757d;">
+                                ℹ️ <em>Al seleccionar el estado <strong>Entregado</strong>, el sistema generará automáticamente la factura en PDF con los datos y total de la compra y se la enviará al cliente por correo electrónico (<?= htmlspecialchars($datos['pedido']->cliente_email ?? 'sin correo') ?>).</em>
+                            </p>
+                        <?php endif; ?>
                     </div>
 
                     <script>
@@ -352,7 +386,7 @@
                     <h3 style="margin: 0; font-size: 19px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #212529;">
                         PRODUCTOS COMPRADOS EN ESTE PEDIDO
                     </h3>
-                    <?php if (!empty($datos['pedido'])): ?>
+                    <?php if (!empty($datos['pedido']) && !$esCerrado): ?>
                         <a href="<?= $ruta ?>admin/editarPedido?id=<?= $datos['pedido']->id ?>" class="btn btn-primary" style="padding: 7px 14px; font-size: 13.5px;">
                             ✏️ Editar Prendas / Datos
                         </a>
