@@ -77,13 +77,13 @@ class ProductosController extends Controller
     /* recibo el id del producto mediante el parámetro */
     public function actiondetalle($id_producto = 0)
     {
-        SessionController::onlyUsers();
         static::path();
         /* sirve para no usar tantos ../ */
         $ruta = self::$path;
 
         $id_producto = (int)$id_producto;
         $producto = $id_producto > 0 ? ProductoModel::obtenerConStockPorId($id_producto) : null;
+        $estaLogueado = (SessionController::sessionVerificacion() === 'Online');
 
         $nombre_de_archivoDeVista = 'detalle';
         $parametros_de_vista = [
@@ -93,6 +93,7 @@ class ProductosController extends Controller
             "menu" => SiteController::menu(),
             "menu_res" => SiteController::menu_res(),
             "producto" => $producto,
+            "estaLogueado" => $estaLogueado,
             "ruta" => $ruta,
             "js" => self::loadJS(["path" => self::$path], 'carrito'),
         ];

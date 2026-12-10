@@ -20,7 +20,6 @@ class HomeController extends Controller
 
     public function actionIndex($var = null)
     {
-        SessionController::onlyUsers();
         static::path();
         /*sirve para no usar tantos ../ */
         $ruta = self::$path;

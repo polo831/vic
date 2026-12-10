@@ -50,6 +50,10 @@
 		        },
 		    })
 		    .done(function(response) {
+		        if (response.requires_login && response.redirect) {
+					window.location.href = response.redirect;
+					return;
+				}
 		        if(response.status === true){
 					// Actualizar badge visual del carrito
 					let $badge = $('.cart-badge-pill');
@@ -97,6 +101,10 @@
 			data: {id_producto: id_producto},
 		})
 		.done(function(response) {
+			if (response.requires_login && response.redirect) {
+				window.location.href = response.redirect;
+				return;
+			}
 			if(response.status == true){
 				window.location.reload();
 			}
@@ -117,6 +125,10 @@
 			},
 		})
 		.done(function(response) {
+			if (response.requires_login && response.redirect) {
+				window.location.href = response.redirect;
+				return;
+			}
 			if (response.status === true) {
 				window.location.reload();
 			} else {
@@ -195,6 +207,10 @@
 			}
 		})
 		.done(function(response) {
+			if (response.requires_login && response.redirect) {
+				window.location.href = response.redirect;
+				return;
+			}
 			if (response.status === true) {
 				window.location.reload();
 			} else {

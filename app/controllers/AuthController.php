@@ -17,19 +17,30 @@ class AuthController extends Controller
         self::$sessionStatus = SessionController::sessionVerificacion();
     }
 public function actionLogin() {
-        /* 1. Si ya tiene sesión de cliente iniciada, redirigir a la tienda */
+        if (isset($_GET['volver'])) {
+            SessionController::guardarRutaPendiente((string)$_GET['volver']);
+        }
+
+        /* 1. Si ya tiene sesión de cliente iniciada, redirigir a su destino o a la tienda */
         if (self::$sessionStatus === "Online") {
             static::path();
-            header("Location: " . self::$path . "home");
+            $destino = SessionController::limpiarRutaRetorno($_SESSION['redirect_after_login'] ?? null) ?? 'home';
+            unset($_SESSION['redirect_after_login']);
+            header("Location: " . self::$path . $destino);
             exit();
         }
 
         $error = null;
         $mensajeExito = null;
+        $mensajeInfo = null;
         if (isset($_GET['registrado'])) {
             $mensajeExito = "¡Registro exitoso! Ya puedes iniciar sesión.";
         } elseif (isset($_GET['recuperado'])) {
             $mensajeExito = "¡Contraseña actualizada! Te enviamos un correo de confirmación.";
+        } elseif (isset($_GET['compra'])) {
+            $mensajeInfo = "Iniciá sesión o registrate para iniciar tu compra.";
+        } elseif (isset($_GET['requiere'])) {
+            $mensajeInfo = "Iniciá sesión con tu cuenta para acceder a esta sección.";
         }
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -43,12 +54,15 @@ public function actionLogin() {
 
                     if (isset($usuario->rol) && ($usuario->rol == 1 || $usuario->rol === 'admin')) {
                         if (SessionController::setAdminSessionData($usuario) === true) {
+                            unset($_SESSION['redirect_after_login']);
                             header("Location: " . self::$path . "admin/panel");
                             exit();
                         }
                     } else {
                         if (SessionController::setSessionData($email) === true) {
-                            header("Location: " . self::$path . "home");
+                            $destino = SessionController::limpiarRutaRetorno($_SESSION['redirect_after_login'] ?? null) ?? 'home';
+                            unset($_SESSION['redirect_after_login']);
+                            header("Location: " . self::$path . $destino);
                             exit();
                         }
                     }
@@ -59,11 +73,6 @@ public function actionLogin() {
                 $error = "Por favor completa todos los campos.";
             }
         }
-        // ... resto de tu vista login ...
-
-
-   
-        
 
         static::path();
         $nombre_de_archivoDeVista = 'login';
@@ -75,6 +84,7 @@ public function actionLogin() {
             "menu_res" => SiteController::menu_res(),
             "error" => $error,
             "mensajeExito" => $mensajeExito,
+            "mensajeInfo" => $mensajeInfo,
             "ruta" => self::$path,
         ];
         
@@ -83,6 +93,12 @@ public function actionLogin() {
 
     /*registrar*/
     public function actionRegister() {
+        if (self::$sessionStatus === "Online") {
+            static::path();
+            header("Location: " . self::$path . "home");
+            exit();
+        }
+
         $error = null;
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {

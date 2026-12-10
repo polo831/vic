@@ -306,9 +306,12 @@
             </a>
         </div>
 
-        <!-- Derecha: Carrito de compras -->
+        <!-- Derecha: Accesos de cuenta y Carrito de compras -->
         <div class="header-right">
             #ADMIN_BADGE#
+            <div class="d-none d-md-flex align-items-center gap-2">
+                #AUTH_SECTION#
+            </div>
             <a href="#PATH#carrito" class="header-cart-btn" aria-label="Ver carrito">
                 <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>

@@ -61,6 +61,23 @@ class CarritoController extends Controller
         return $total;
     }
 
+    private function requireClienteJson(?int $idProducto = null): void
+    {
+        if (SessionController::sessionVerificacion() !== 'Online') {
+            static::path();
+            if ($idProducto !== null && $idProducto > 0) {
+                SessionController::guardarRutaPendiente('productos/detalle/' . $idProducto);
+            }
+            echo json_encode([
+                'status'         => false,
+                'requires_login' => true,
+                'redirect'       => self::$path . 'auth/login?compra=1',
+                'mensaje'        => 'Debés iniciar sesión o registrarte para continuar con la compra.'
+            ]);
+            exit();
+        }
+    }
+
     /* Agregar producto al carrito mediante jQuery/Fetch */
     public function actionagregar_producto_lista($var = null)
     {
@@ -72,6 +89,7 @@ class CarritoController extends Controller
         }
 
         $idProducto = isset($_POST['id_producto']) ? (int)$_POST['id_producto'] : 0;
+        $this->requireClienteJson($idProducto);
         $cantidadEnviada = isset($_POST['cantidad']) ? (int)$_POST['cantidad'] : 1;
         $talle = trim($_POST['talle'] ?? '');
         $color = trim($_POST['color'] ?? '');
@@ -131,6 +149,7 @@ class CarritoController extends Controller
     public function actioneditar_item($var = null)
     {
         header('Content-Type: application/json; charset=utf-8');
+        $this->requireClienteJson();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             echo json_encode(['status' => false, 'mensaje' => 'Método no permitido']);
@@ -216,6 +235,7 @@ class CarritoController extends Controller
     public function actioneliminar_lista($var = null)
     {
         header('Content-Type: application/json; charset=utf-8');
+        $this->requireClienteJson();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             echo json_encode(['status' => false, 'mensaje' => 'Método no permitido']);
@@ -235,6 +255,7 @@ class CarritoController extends Controller
     public function actionactualizar_cantidad($var = null)
     {
         header('Content-Type: application/json; charset=utf-8');
+        $this->requireClienteJson();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             echo json_encode(['status' => false, 'mensaje' => 'Método no permitido']);

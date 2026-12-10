@@ -120,6 +120,14 @@
                     <input type="hidden" name="id_producto" id="id_producto" value="<?= $producto->id_producto ?>">
                     <input type="hidden" name="talle" id="talleSeleccionado" value="">
                     <input type="hidden" name="color" id="colorSeleccionado" value="">
+                    <?php if (empty($estaLogueado)): ?>
+                        <div class="alert alert-light border small mb-3">
+                            Para iniciar tu compra debés
+                            <a href="<?= $ruta ?>auth/login?compra=1&volver=productos/detalle/<?= (int)$producto->id_producto ?>" class="fw-bold text-dark">iniciar sesión</a>
+                            o
+                            <a href="<?= $ruta ?>auth/register" class="fw-bold text-dark">registrarte</a>.
+                        </div>
+                    <?php endif; ?>
                     <button type="button"
                             id="agregar"
                             data-producto="<?= $producto->id_producto ?>"
@@ -247,7 +255,14 @@
             });
 
             if (btnAgregar) {
+                const estaLogueado = <?= !empty($estaLogueado) ? 'true' : 'false' ?>;
                 btnAgregar.addEventListener('click', function (e) {
+                    if (!estaLogueado) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        window.location.href = '<?= $ruta ?>auth/login?compra=1&volver=productos/detalle/<?= (int)$producto->id_producto ?>';
+                        return false;
+                    }
                     const talleActual = inputTalle ? inputTalle.value : '';
                     const colorActual = inputColor ? inputColor.value : '';
                     const avisoGeneral = document.getElementById('avisoGeneral');

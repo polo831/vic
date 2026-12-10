@@ -88,7 +88,8 @@
                         </form>
 
                         <div class="text-center mt-4">
-                            <p class="text-muted mb-0">¿Ya tienes una cuenta? <a href="<?=$ruta?>auth/login" class="text-decoration-none fw-semibold text-dark">Inicia sesión aquí</a></p>
+                            <p class="text-muted mb-2">¿Ya tienes una cuenta? <a href="<?=$ruta?>auth/login" class="text-decoration-none fw-semibold text-dark">Inicia sesión aquí</a></p>
+                            <a href="<?=$ruta?>home" class="text-decoration-none text-muted small">← Volver a la tienda</a>
                         </div>
                     </div>
                 </div>

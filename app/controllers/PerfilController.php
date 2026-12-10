@@ -19,6 +19,7 @@ class PerfilController extends Controller
 
     public function actionIndex($var = null)
     {
+        SessionController::onlyUsers();
         static::path();
         // Priorizamos 'id' que es el nombre real de la columna en tu BD
         $idUsuario = $_SESSION['USER']['id'] ?? $_SESSION['USER']['id_usuario'] ?? null;

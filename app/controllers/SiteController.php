@@ -94,15 +94,9 @@ class SiteController extends Controller
 	    // Construir dinámicamente el fragmento HTML según la sesión
 	    if ($isLogged) {
 	        $authSection = '
-	            <li class="nav-item">
-	                <span class="navbar-text fw-semibold text-light me-2">Hola, ' . $nombreUsuario . '</span>
-	            </li>
-	            <li class="nav-item">
-	                <a class="btn btn-outline-light btn-sm px-3" href="' . static::$path . 'perfil">Mi Perfil</a>
-	            </li>
-	            <li class="nav-item ms-2">
-	                <a class="btn btn-outline-danger btn-sm px-3" href="' . static::$path . 'auth/logout">Cerrar Sesión</a>
-	            </li>';
+	            <span class="fw-semibold text-light d-none d-lg-inline me-1" style="font-size: 13px; white-space: nowrap;">Hola, ' . $nombreUsuario . '</span>
+	            <a class="btn btn-outline-light btn-sm px-2 px-md-3" href="' . static::$path . 'perfil" style="font-size: 12.5px; white-space: nowrap;">Mi Perfil</a>
+	            <a class="btn btn-outline-light btn-sm px-2 px-md-3" href="' . static::$path . 'auth/logout" style="font-size: 12.5px; white-space: nowrap; border-color: rgba(255,190,190,0.6); color: #ffdede;">Cerrar Sesión</a>';
 
 	        $drawerAuth = '
 	            <div class="d-flex align-items-center gap-2 mb-2">
@@ -120,16 +114,15 @@ class SiteController extends Controller
 	            </div>';
 	    } else {
 	        $authSection = '
-	            <li class="nav-item">
-	                <a class="btn btn-light btn-sm px-3 fw-bold" href="' . static::$path . 'auth/login">Iniciar Sesión</a>
-	            </li>';
+	            <a class="btn btn-outline-light btn-sm px-2 px-md-3" href="' . static::$path . 'auth/login" style="font-size: 12.5px; white-space: nowrap;">Iniciar sesión</a>
+	            <a class="btn btn-light btn-sm px-2 px-md-3 fw-bold" href="' . static::$path . 'auth/register" style="font-size: 12.5px; color: #3d382c; white-space: nowrap;">Registrarse</a>';
 
 	        $drawerAuth = '
 	            <div class="d-flex align-items-center gap-2">
 	                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-person text-secondary" viewBox="0 0 16 16">
 	                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
 	                </svg>
-	                <a href="' . static::$path . 'auth/register" class="drawer-auth-link">Crear cuenta</a>
+	                <a href="' . static::$path . 'auth/register" class="drawer-auth-link">Registrarse</a>
 	                <span class="text-muted">|</span>
 	                <a href="' . static::$path . 'auth/login" class="drawer-auth-link">Iniciar sesión</a>
 	            </div>';

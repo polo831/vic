@@ -23,6 +23,14 @@
                     <p class="text-muted small">Inicia sesión en tu cuenta</p>
                 </div>
 
+                <?php if (!empty($mensajeInfo)): ?>
+                    <div class="alert alert-info alert-dismissible fade show py-2 small" role="alert">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <?php echo htmlspecialchars($mensajeInfo); ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                <?php endif; ?>
+
                 <?php if (!empty($mensajeExito)): ?>
                     <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
                         <i class="bi bi-check-circle-fill me-2"></i>
@@ -69,7 +77,8 @@
                 </form>
 
                 <div class="text-center mt-3">
-                    <p class="text-muted small mb-0">¿No tienes cuenta? <a href="<?= $ruta ?>auth/register" class="text-decoration-none fw-semibold text-dark">Regístrate aquí</a></p>
+                    <p class="text-muted small mb-2">¿No tienes cuenta? <a href="<?= $ruta ?>auth/register" class="text-decoration-none fw-semibold text-dark">Regístrate aquí</a></p>
+                    <a href="<?= $ruta ?>home" class="text-decoration-none text-muted small">← Volver a la tienda</a>
                 </div>
 
             </div>

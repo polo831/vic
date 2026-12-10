@@ -91,13 +91,43 @@ class SessionController extends Controller
         return true;
     }
 
+    public static function limpiarRutaRetorno(?string $ruta): ?string
+    {
+        if ($ruta === null) {
+            return null;
+        }
+        $limpia = trim($ruta, " \t\n\r\0\x0B/");
+        if ($limpia === '' || !preg_match('#^[a-zA-Z0-9_\/\-]+$#', $limpia)) {
+            return null;
+        }
+        $lower = strtolower($limpia);
+        if ($lower === 'auth' || strpos($lower, 'auth/') === 0 || $lower === 'admin' || strpos($lower, 'admin/') === 0) {
+            return null;
+        }
+        return $limpia;
+    }
+
+    public static function guardarRutaPendiente(?string $ruta): void
+    {
+        self::setSession();
+        $limpia = self::limpiarRutaRetorno($ruta);
+        if ($limpia !== null) {
+            $_SESSION['redirect_after_login'] = $limpia;
+        }
+    }
+
     public static function onlyUsers()
     {
         static::path();
         self::$sessionStatus = self::sessionVerificacion();
 
         if (self::$sessionStatus !== 'Online') {
-            header("Location: " . self::$path . "auth/login");
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['url'])) {
+                self::guardarRutaPendiente((string)$_GET['url']);
+            }
+            $urlActual = strtolower((string)($_GET['url'] ?? ''));
+            $param = (strpos($urlActual, 'carrito') !== false) ? '?compra=1' : '?requiere=1';
+            header("Location: " . self::$path . "auth/login" . $param);
             exit();
         }
         return true;
