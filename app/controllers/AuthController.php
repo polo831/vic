@@ -47,26 +47,15 @@ public function actionLogin() {
             $password = trim($_POST['password'] ?? '');
 
             if (!empty($email) && !empty($password)) {
-                $usuario = UserModel::login($email, $password);
-                if ($usuario) {
+                $usuario = UserModel::loginClient($email, $password);
+                if ($usuario && SessionController::setSessionData($usuario) === true) {
                     static::path();
-
-                    if (isset($usuario->rol) && ($usuario->rol == 1 || $usuario->rol === 'admin')) {
-                        if (SessionController::setAdminSessionData($usuario) === true) {
-                            unset($_SESSION['redirect_after_login']);
-                            header("Location: " . self::$path . "admin/panel");
-                            exit();
-                        }
-                    } else {
-                        if (SessionController::setSessionData($email) === true) {
-                            $destino = SessionController::limpiarRutaRetorno($_SESSION['redirect_after_login'] ?? null) ?? 'home';
-                            unset($_SESSION['redirect_after_login']);
-                            header("Location: " . self::$path . $destino);
-                            exit();
-                        }
-                    }
+                    $destino = SessionController::limpiarRutaRetorno($_SESSION['redirect_after_login'] ?? null) ?? 'home';
+                    unset($_SESSION['redirect_after_login']);
+                    header("Location: " . self::$path . $destino);
+                    exit();
                 } else {
-                    $error = "Correo electrónico o contraseña incorrectos.";
+                    $error = "Correo electrónico o contraseña incorrectos, o la cuenta no corresponde a un cliente.";
                 }
             } else {
                 $error = "Por favor completa todos los campos.";
@@ -190,6 +179,7 @@ public function actionLogin() {
         $resultado = PasswordRecoveryService::procesar([
             'sessionKey'   => 'recuperar_codigo',
             'onlyAdmin'    => false,
+            'onlyClient'   => true,
             'contextLabel' => 'Recuperación de Contraseña'
         ]);
 

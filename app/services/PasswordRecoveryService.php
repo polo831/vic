@@ -47,15 +47,30 @@ class PasswordRecoveryService
     }
 
     /**
+     * Busca la cuenta respetando el filtro de rol configurado (solo admin, solo cliente o general).
+     */
+    private static function buscarUsuarioPorAlcance(string $email, bool $onlyAdmin, bool $onlyClient)
+    {
+        if ($onlyAdmin) {
+            return UserModel::findAdminByEmail($email);
+        }
+        if ($onlyClient) {
+            return UserModel::findClientByEmail($email);
+        }
+        return UserModel::findEmail($email);
+    }
+
+    /**
      * Procesa el flujo de recuperación de contraseña de 2 pasos para clientes o administradores.
      *
-     * @param array $opciones ['sessionKey' => string, 'onlyAdmin' => bool, 'contextLabel' => string]
+     * @param array $opciones ['sessionKey' => string, 'onlyAdmin' => bool, 'onlyClient' => bool, 'contextLabel' => string]
      * @return array ['paso' => int, 'error' => ?string, 'mensajeExito' => ?string, 'emailRecuperar' => string, 'completado' => bool]
      */
     public static function procesar(array $opciones = []): array
     {
         $sessionKey   = $opciones['sessionKey'] ?? 'recuperar_codigo';
         $onlyAdmin    = !empty($opciones['onlyAdmin']);
+        $onlyClient   = !$onlyAdmin && !empty($opciones['onlyClient']);
         $contextLabel = $opciones['contextLabel'] ?? ($onlyAdmin ? 'Recuperación de Contraseña - Panel Administrador' : 'Recuperación de Contraseña');
 
         $error          = null;
@@ -93,11 +108,13 @@ class PasswordRecoveryService
                 ];
             }
 
-            $usuario = $onlyAdmin ? UserModel::findAdminByEmail($email) : UserModel::findEmail($email);
+            $usuario = self::buscarUsuarioPorAlcance($email, $onlyAdmin, $onlyClient);
             if (!$usuario) {
                 $mensajeNoEncontrado = $onlyAdmin
                     ? "No existe ninguna cuenta de administrador registrada con ese correo electrónico."
-                    : "No existe ninguna cuenta registrada con ese correo electrónico.";
+                    : ($onlyClient
+                        ? "No existe ninguna cuenta de cliente registrada con ese correo electrónico."
+                        : "No existe ninguna cuenta registrada con ese correo electrónico.");
 
                 return [
                     'paso'           => 1,
@@ -188,9 +205,7 @@ class PasswordRecoveryService
             }
 
             // Revalidar que la cuenta siga cumpliendo el criterio de rol antes de actualizar
-            $usuarioActual = $onlyAdmin
-                ? UserModel::findAdminByEmail($emailRecuperar)
-                : UserModel::findEmail($emailRecuperar);
+            $usuarioActual = self::buscarUsuarioPorAlcance($emailRecuperar, $onlyAdmin, $onlyClient);
 
             if (!$usuarioActual) {
                 unset($_SESSION[$sessionKey]);

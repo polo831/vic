@@ -43,9 +43,9 @@ class SessionController extends Controller
     public static function setSessionData($userEmailOrID)
     {
         self::setSession();
-        $usuario = UserModel::findEmail($userEmailOrID);
+        $usuario = is_object($userEmailOrID) ? $userEmailOrID : UserModel::findEmail($userEmailOrID);
 
-        if ($usuario && isset($usuario->id)) {
+        if ($usuario && isset($usuario->id) && (int)$usuario->rol === 0) {
             $_SESSION['SESSION']['STATUS'] = true;
             $_SESSION['USER']['name']       = $usuario->nombre;
             $_SESSION['USER']['mail']       = $usuario->email;

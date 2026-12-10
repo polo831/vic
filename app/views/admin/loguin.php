@@ -35,18 +35,18 @@
                             </div>
                         <?php endif; ?>
                         
-                        <form action="<?= $ruta ?? '' ?>admin/login" method="POST">
+                        <form action="<?= $ruta ?? '' ?>admin/login" method="POST" autocomplete="off">
                             <!-- Campo de Correo -->
                             <div class="mb-3">
                                 <label for="email" class="form-label">Correo Electrónico</label>
-                                <input type="email" class="form-control" id="email" name="email" value="<?= htmlspecialchars($email ?? '') ?>" required placeholder="admin@correo.com">
+                                <input type="email" class="form-control" id="email" name="email" value="<?= htmlspecialchars($email ?? '') ?>" autocomplete="section-admin email" required placeholder="admin@correo.com">
                             </div>
                             
                             <!-- Campo de Contraseña con el botón Ver -->
                             <div class="mb-3">
                                 <label for="password" class="form-label">Contraseña</label>
                                 <div class="input-group">
-                                    <input type="password" class="form-control" id="password" name="password" required>
+                                    <input type="password" class="form-control" id="password" name="password" autocomplete="section-admin current-password" required>
                                     <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password')">
                                         👁️
                                     </button>

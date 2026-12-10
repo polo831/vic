@@ -53,7 +53,7 @@
                         <label for="email" class="form-label fw-semibold">Correo Electrónico</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
-                            <input type="email" id="email" name="email" required class="form-control border-start-0 ps-0" placeholder="tu@correo.com">
+                            <input type="email" id="email" name="email" required autocomplete="section-client email" class="form-control border-start-0 ps-0" placeholder="tu@correo.com">
                         </div>
                     </div>
 
@@ -61,7 +61,7 @@
                         <label for="password" class="form-label fw-semibold">Contraseña</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
-                            <input type="password" id="password" name="password" required class="form-control border-start-0 border-end-0 ps-0" placeholder="••••••••">
+                            <input type="password" id="password" name="password" required autocomplete="section-client current-password" class="form-control border-start-0 border-end-0 ps-0" placeholder="••••••••">
                             <button class="btn btn-light border border-start-0 text-muted" type="button" id="togglePassword">
                                 <i class="bi bi-eye" id="toggleIcon"></i>
                             </button>

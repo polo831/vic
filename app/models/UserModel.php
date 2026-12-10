@@ -29,6 +29,12 @@ class UserModel extends Model
         return DataBase::getRecord($sql, [':email' => $email]);
     }
 
+    public static function findClientByEmail($email)
+    {
+        $sql = "SELECT * FROM usuarios WHERE email = :email AND rol = 0 LIMIT 1";
+        return DataBase::getRecord($sql, [':email' => $email]);
+    }
+
     public static function getUserByEmail($email)
     {
         $sql = "SELECT * FROM usuarios WHERE email = :email";
@@ -40,6 +46,17 @@ class UserModel extends Model
         $usuario = self::findEmail($email);
 
         if ($usuario && password_verify($password,$usuario->password)) {
+            return $usuario;
+        }
+
+        return false;
+    }
+
+    public static function loginClient($email, $password)
+    {
+        $usuario = self::findClientByEmail($email);
+
+        if ($usuario && password_verify($password, $usuario->password)) {
             return $usuario;
         }
 
