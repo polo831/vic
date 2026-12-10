@@ -160,6 +160,13 @@ class PerfilController extends Controller
             die('No tienes permiso para descargar esta factura.');
         }
 
+        if (strcasecmp($pedido->estado ?? '', 'Entregado') !== 0) {
+            static::path();
+            $_SESSION['perfil_error'] = "La factura del pedido #{$idPedido} solo está disponible cuando el pedido figura como 'Entregado'.";
+            header("Location: " . self::$path . "perfil");
+            exit();
+        }
+
         $detalles = PedidoModel::obtenerDetallesPorPedidoId($idPedido);
         if (!is_array($detalles)) {
             $detalles = [];

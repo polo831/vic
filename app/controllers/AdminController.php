@@ -481,6 +481,15 @@ class AdminController extends Controller
             die('El pedido solicitado no fue encontrado.');
         }
 
+        if (strcasecmp($pedido->estado ?? '', 'Entregado') !== 0) {
+            $_SESSION['admin_mensaje'] = [
+                'tipo'  => 'warning',
+                'texto' => "No se puede descargar la factura del pedido #{$id} porque su estado actual es '" . htmlspecialchars($pedido->estado ?? 'Desconocido') . "'. La factura solo se emite para pedidos entregados."
+            ];
+            header("Location: " . self::$path . "admin/detallePedido?id=" . $id);
+            exit();
+        }
+
         $detalles = PedidoModel::obtenerDetallesPorPedidoId($id);
         if (!is_array($detalles)) {
             $detalles = [];

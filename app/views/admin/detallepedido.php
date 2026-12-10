@@ -261,6 +261,7 @@
                         $estadoActual = $datos['pedido']->estado ?? '';
                         $esCerrado = !empty($datos['pedido']) && in_array(strtolower($estadoActual), ['entregado', 'cancelado'], true);
                         $esCancelado = (strcasecmp($estadoActual, 'Cancelado') === 0);
+                        $esEntregado = (strcasecmp($estadoActual, 'Entregado') === 0);
                     ?>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <?php if (!empty($datos['pedido'])): ?>
@@ -269,9 +270,11 @@
                                     ✏️ Editar Pedido
                                 </a>
                             <?php endif; ?>
-                            <a href="<?= $ruta ?>admin/descargarFactura?id=<?= $datos['pedido']->id ?>" target="_blank" class="btn-outline" style="background: #212529; color: #ffffff; border-color: #212529;">
-                                📄 Descargar Factura (PDF)
-                            </a>
+                            <?php if ($esEntregado): ?>
+                                <a href="<?= $ruta ?>admin/descargarFactura?id=<?= $datos['pedido']->id ?>" target="_blank" class="btn-outline" style="background: #212529; color: #ffffff; border-color: #212529;">
+                                    📄 Descargar Factura (PDF)
+                                </a>
+                            <?php endif; ?>
                         <?php endif; ?>
                         <a href="<?= $ruta ?>admin/pedidos" class="btn-outline">
                             ← Volver a Pedidos

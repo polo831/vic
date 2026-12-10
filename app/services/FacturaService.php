@@ -81,10 +81,20 @@ class FacturaPDFBuilder extends FPDF
         $this->SetTextColor(108, 117, 125);
         $this->Cell(70, 5, $this->encode('Fecha: ' . $fecha), 0, 1, 'C');
 
+        $estadoRaw = trim((string)($pedido->estado ?? 'Entregado'));
+        $esEntregado = (strcasecmp($estadoRaw, 'Entregado') === 0);
+        $esCancelado = (strcasecmp($estadoRaw, 'Cancelado') === 0);
+
         $this->SetX(125);
         $this->SetFont('Arial', 'B', 8.5);
-        $this->SetTextColor(25, 135, 84); // Verde de entregado
-        $this->Cell(70, 6, $this->encode('ESTADO: ENTREGADO'), 0, 1, 'C');
+        if ($esEntregado) {
+            $this->SetTextColor(25, 135, 84); // Verde de entregado
+        } elseif ($esCancelado) {
+            $this->SetTextColor(220, 53, 69); // Rojo de cancelado
+        } else {
+            $this->SetTextColor(13, 110, 253); // Azul para otros estados
+        }
+        $this->Cell(70, 6, $this->encode('ESTADO: ' . mb_strtoupper($estadoRaw, 'UTF-8')), 0, 1, 'C');
 
         $this->Ln(8);
 
@@ -121,9 +131,12 @@ class FacturaPDFBuilder extends FPDF
         $this->Cell(85, 4.5, $this->encode('Dirección de Envío: ' . $clienteDir), 0, 1, 'L');
 
         // Fila 3
+        $estadoEnvioTexto = $esEntregado
+            ? 'Entregado en Domicilio'
+            : ($esCancelado ? 'Cancelado (Stock restaurado)' : $estadoRaw);
         $this->SetX(18);
         $this->Cell(85, 4.5, $this->encode('Teléfono: ' . $clienteTel), 0, 0, 'L');
-        $this->Cell(85, 4.5, $this->encode('Estado del Envío: Entregado en Domicilio'), 0, 1, 'L');
+        $this->Cell(85, 4.5, $this->encode('Estado del Envío: ' . $estadoEnvioTexto), 0, 1, 'L');
 
         $this->SetY($yCliente + 34);
 
@@ -197,13 +210,26 @@ class FacturaPDFBuilder extends FPDF
         $this->Cell(45, 9, $this->encode('TOTAL COMPRADO: '), 0, 0, 'R', true);
         $this->Cell(35, 9, '$' . number_format($totalFinal, 2, ',', '.') . ' ', 0, 1, 'R', true);
 
-        // --- SELLO Y CERTIFICACIÓN DE ENTREGA ---
+        // --- SELLO Y CERTIFICACIÓN DE ESTADO ---
         $this->Ln(6);
-        $this->SetFillColor(230, 246, 237);
-        $this->SetDrawColor(186, 230, 203);
-        $this->SetTextColor(15, 81, 50);
         $this->SetFont('Arial', 'B', 9);
-        $this->Cell(180, 8, $this->encode(' ✓ PEDIDO ENTREGADO CON ÉXITO Y ABONADO EN SU TOTALIDAD'), 1, 1, 'C', true);
+        if ($esEntregado) {
+            $this->SetFillColor(230, 246, 237);
+            $this->SetDrawColor(186, 230, 203);
+            $this->SetTextColor(15, 81, 50);
+            $textoSello = ' ✓ PEDIDO ENTREGADO CON ÉXITO Y ABONADO EN SU TOTALIDAD';
+        } elseif ($esCancelado) {
+            $this->SetFillColor(248, 215, 218);
+            $this->SetDrawColor(245, 194, 199);
+            $this->SetTextColor(132, 32, 41);
+            $textoSello = ' ✕ PEDIDO CANCELADO — COMPROBANTE SIN VALIDEZ DE ENTREGA';
+        } else {
+            $this->SetFillColor(248, 249, 250);
+            $this->SetDrawColor(222, 226, 230);
+            $this->SetTextColor(55, 65, 81);
+            $textoSello = ' ESTADO ACTUAL DEL PEDIDO: ' . mb_strtoupper($estadoRaw, 'UTF-8');
+        }
+        $this->Cell(180, 8, $this->encode($textoSello), 1, 1, 'C', true);
     }
 
     public function RoundedRect($x, $y, $w, $h, $r, $style = '')
