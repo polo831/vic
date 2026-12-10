@@ -23,6 +23,12 @@ class UserModel extends Model
         return DataBase::getRecord($sql, [':email' =>$email]);
     }
 
+    public static function findAdminByEmail($email)
+    {
+        $sql = "SELECT * FROM usuarios WHERE email = :email AND rol = 1 LIMIT 1";
+        return DataBase::getRecord($sql, [':email' => $email]);
+    }
+
     public static function getUserByEmail($email)
     {
         $sql = "SELECT * FROM usuarios WHERE email = :email";

@@ -8,6 +8,7 @@ use app\models\UserModel;
 use app\models\ProductoModel;
 use app\models\CategoriaModel;
 use app\models\PedidoModel;
+use app\services\PasswordRecoveryService;
 
 class AdminController extends Controller
 {
@@ -19,7 +20,7 @@ class AdminController extends Controller
         $url = isset($_GET['url']) ? explode('/', trim($_GET['url'], '/')) : [];
         $accion = strtolower($url[1] ?? 'index');
 
-        if (!in_array($accion, ['login', 'logout'], true)) {
+        if (!in_array($accion, ['login', 'logout', 'recuperar'], true)) {
             SessionController::onlyAdmins();
             self::$sessionStatus = 'Online';
         } else {
@@ -503,6 +504,9 @@ class AdminController extends Controller
         }
 
         $error = null;
+        $mensajeExito = isset($_GET['recuperado'])
+            ? "¡Contraseña actualizada! Ya podés iniciar sesión en el panel administrador."
+            : null;
         $emailIngresado = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -523,15 +527,49 @@ class AdminController extends Controller
         }
 
         Response::render($this->viewDir(__NAMESPACE__), 'loguin', [
-            "error" => $error,
-            "email" => $emailIngresado,
-            "ruta"  => self::$path
+            "error"        => $error,
+            "mensajeExito" => $mensajeExito,
+            "email"        => $emailIngresado,
+            "ruta"         => self::$path
+        ]);
+    }
+
+    public function actionRecuperar()
+    {
+        if (SessionController::adminVerificacion() === 'Online') {
+            header("Location: " . self::$path . "admin/panel");
+            exit();
+        }
+
+        if (isset($_GET['reiniciar'])) {
+            unset($_SESSION['admin_recuperar_codigo']);
+            header("Location: " . self::$path . "admin/recuperar");
+            exit();
+        }
+
+        $resultado = PasswordRecoveryService::procesar([
+            'sessionKey'   => 'admin_recuperar_codigo',
+            'onlyAdmin'    => true,
+            'contextLabel' => 'Recuperación de Contraseña - Panel Administrador'
+        ]);
+
+        if (!empty($resultado['completado'])) {
+            header("Location: " . self::$path . "admin/login?recuperado=1");
+            exit();
+        }
+
+        Response::render($this->viewDir(__NAMESPACE__), 'recuperar', [
+            "error"          => $resultado['error'],
+            "mensajeExito"   => $resultado['mensajeExito'],
+            "paso"           => $resultado['paso'],
+            "emailRecuperar" => $resultado['emailRecuperar'],
+            "ruta"           => self::$path
         ]);
     }
 
     public function actionLogout()
     {
-        unset($_SESSION['ADMIN'], $_SESSION['admin_mensaje']);
+        unset($_SESSION['ADMIN'], $_SESSION['admin_mensaje'], $_SESSION['admin_recuperar_codigo']);
         $_SESSION['ADMIN_STATUS'] = false;
 
         header("Location: " . self::$path . "admin/login");
